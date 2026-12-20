@@ -370,7 +370,7 @@ html.vt-back::view-transition-old(root){box-shadow:-12px 0 32px #000c}
 .pl .keep.on{border-color:var(--green);background:#1e7b4533;color:#fff}
 .pl .keep:disabled{opacity:.35}
 .pl .rmx{width:44px;padding:0;font-size:18px;border-color:#444;color:#bbb}
-/* Random targets */
+/* Random target */
 #tgk{display:none}
 body[data-g=tgt] #keys,body[data-g=tgt] #disp,body[data-g=tgt] .kp>label{display:none}
 body[data-g=tgt] #tgk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -432,7 +432,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
     <button type="button" class="tile big" data-go="501"><b>501</b><span>X01 · the classic</span></button>
     <button type="button" class="tile big" data-go="301"><b>301</b><span>X01 · quick game</span></button>
     <button type="button" class="tile wide" data-go="atc"><b>1 → 20</b><span>Around the Clock</span></button>
-    <button type="button" class="tile wide tgtile" data-go="tgt"><b>T? S? D?</b><span>Random targets · hit it with 3 darts</span></button>
+    <button type="button" class="tile wide tgtile" data-go="tgt"><b>T? S? D?</b><span>Random target · hit it with 3 darts</span></button>
   </div>
   <h2 class="hlab">You</h2>
   <div class="tiles">
@@ -546,7 +546,7 @@ function atcCommit(){
   }
   m.turns.push(t);m.pend=[];if(m.champ!==null)recordMatch();save();render();
 }
-// Random targets: every round gives a new target (like T1 or S5); 3 darts, count how many hit it exactly
+// Random target: every round gives a new target (like T1 or S5); 3 darts, count how many hit it exactly
 const tgm=()=>m.mode==='tgt';
 const TGL=t=>t.s===25?(t.mu===2?'Bull':'25'):(['','S','D','T'][t.mu]+t.s);
 function randTgt(){const i=Math.floor(Math.random()*62);return i<60?{s:i%20+1,mu:Math.floor(i/20)+1}:{s:25,mu:i===60?1:2}}
@@ -654,7 +654,7 @@ function statBlock(p){
   const figs=[[h.length,'Matches'],[h.length?Math.round(100*wins/h.length)+'%':'–','Won'],[turns?(sum(x,'pts')/turns).toFixed(1):'–','3-dart avg'],
     [coDen(x)?Math.round(100*sum(x,'coHit')/coDen(x))+'%':'–','Checkout rate'],[sum(x,'t180'),'180s'],[sum(x,'t140'),'140+'],[sum(x,'t100'),'100+'],[Math.max(0,...x.map(e=>e.hiCo||0))||'–','High checkout'],
     [h.length?sum(h,'legsW')+'–'+sum(h,'legsL'):'–','Legs won–lost'],...(a.length?[[darts?Math.round(100*sum(a,'hits')/darts)+'%':'–','Clock hit rate']]:[]),...(g.length?[[sum(g,'darts')?Math.round(100*sum(g,'hits')/sum(g,'darts'))+'%':'–','Target hit rate']]:[])];
-  const rows=h.map(e=>`<li><span>${new Date(e.ts).toLocaleDateString()} · ${e.mode==='atc'?'Clock':e.mode==='tgt'?'Targets':e.start} ${(e.vs||[]).length?'vs '+esc(e.vs.join(', ')):'solo'}</span><span class="${e.won?'w':'l'}">${e.won?'Won':'Lost'} ${e.legsW}–${e.legsL}</span></li>`).join('');
+  const rows=h.map(e=>`<li><span>${new Date(e.ts).toLocaleDateString()} · ${e.mode==='atc'?'Clock':e.mode==='tgt'?'Random target':e.start} ${(e.vs||[]).length?'vs '+esc(e.vs.join(', ')):'solo'}</span><span class="${e.won?'w':'l'}">${e.won?'Won':'Lost'} ${e.legsW}–${e.legsL}</span></li>`).join('');
   return `<div class="pc"><h3>${esc(p.name)}</h3><div class="figs">${figs.map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
     ${rows?`<ol>${rows}</ol>`:'<p class="note" style="color:#b8b8b8">No finished matches yet.</p>'}
     <button type="button" class="del" data-del="${esc(p.id)}">Delete player</button></div>`;
@@ -789,12 +789,12 @@ function renderMenu(){
   $('sc'+f.start).checked=true;$('gm'+f.mode).checked=true;$('fatcb').checked=f.atcBull;renderSaved();$('mf').dataset.g=f.mode;
   $('fsets').value=f.sets;$('flegs').value=f.legs;$('fdbl').checked=f.dbl;$('fbull').checked=f.bull;
   $('fdesc').textContent=fmtText(f.sets,f.legs);
-  $('mtitle').textContent=f.mode==='atc'?'Around the Clock':f.mode==='tgt'?'Random targets':f.start;$('frounds').value=f.rounds||10;
+  $('mtitle').textContent=f.mode==='atc'?'Around the Clock':f.mode==='tgt'?'Random target':f.start;$('frounds').value=f.rounds||10;
 }
 
 function renderHome(){
   const live=m&&m.champ===null;$('cont').style.display=live?'':'none';
-  if(live){$('ctitle').textContent=(m.mode==='atc'?'Around the Clock':m.mode==='tgt'?'Random targets':m.start)+(m.sets>1?' · Set '+m.setNo+', leg '+m.legNo:' · Leg '+m.legNo);
+  if(live){$('ctitle').textContent=(m.mode==='atc'?'Around the Clock':m.mode==='tgt'?'Random target':m.start)+(m.sets>1?' · Set '+m.setNo+', leg '+m.legNo:' · Leg '+m.legNo);
     $('cline').textContent=m.players.map((p,i)=>p.name+' '+(m.mode==='atc'?tLabel(hitsOf(i)):m.mode==='tgt'?tTot(i)+' hits':rem(i))).join('  ·  ')}
   const ps=Object.values(PL);let best=null;
   ps.forEach(p=>{const x=(p.hist||[]).slice(0,10).filter(e=>e.mode!=='atc'&&e.mode!=='tgt'),t=x.reduce((s,e)=>s+(e.turns||0),0);if(t){const a=x.reduce((s,e)=>s+(e.pts||0),0)/t;if(!best||a>best.a)best={n:p.name,a}}});
@@ -845,7 +845,7 @@ function render(){
   if(st.view==='menu')return renderMenu();
   if(st.view==='stats'){$('sub').textContent='Saved players';return renderStats()}
   const fmt=m.sets>1?` · set ${m.setNo}, leg ${m.legNo}`:` · leg ${m.legNo}`;
-  $('sub').textContent=`${atc()?'Around the Clock'+(m.bull?' + bull':''):tgm()?'Random targets · round '+Math.min(tRound()+1,tLen())+' of '+tLen():m.start+' · '+(m.dbl?'double out':'any finish')}${fmt} · ${fmtText(m.sets,m.legs).replace('.','')}`;
+  $('sub').textContent=`${atc()?'Around the Clock'+(m.bull?' + bull':''):tgm()?'Random target · round '+Math.min(tRound()+1,tLen())+' of '+tLen():m.start+' · '+(m.dbl?'double out':'any finish')}${fmt} · ${fmtText(m.sets,m.legs).replace('.','')}`;
   if(st.view==='bull'){
     renderBull();$('win').className='';
     return;
@@ -1519,7 +1519,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-20-2320t';
+var APP_VERSION='2026-12-20-2307r';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
