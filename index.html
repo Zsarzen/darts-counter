@@ -818,6 +818,8 @@ plConnect();
 <style>
 #cam{position:fixed;inset:0;z-index:25;background:#000;color:var(--cream);display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
 #cam[hidden]{display:none}
+#cam,#cam *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#cvid{pointer-events:none}
 #cam .ctop{display:flex;align-items:center;gap:10px}
 #cam .ctop h2{margin:0}
 #camx{border-color:transparent;padding:0 8px}
@@ -972,22 +974,33 @@ plConnect();
         add(173,a,4);add(178,a,4)})});
     for(var a=0;a<360;a+=20)add(12,a*Math.PI/180,2);
     return {x:X,y:Y,k:K,n:K.length}})();
-  function feats(W,Hh){ // per pixel: how red / green / cream / black it looks (-1..1)
-    pc.width=W;pc.height=Hh;pctx.drawImage(vid,0,0,W,Hh);var d=pctx.getImageData(0,0,W,Hh).data,n=W*Hh,c=[new Float32Array(n),new Float32Array(n),new Float32Array(n)];
-    for(var k=0;k<3;k++){var src=new Float32Array(n),t=new Float32Array(n),o=c[k],i,x,y;for(i=0;i<n;i++)src[i]=d[i*4+k];
+  function feats(W,Hh){ // per pixel: how red / green / cream / black it looks (-1..1), relative to the light in the room
+    pc.width=W;pc.height=Hh;pctx.drawImage(vid,0,0,W,Hh);var d=pctx.getImageData(0,0,W,Hh).data,n=W*Hh,c=[new Float32Array(n),new Float32Array(n),new Float32Array(n)],i,k,x,y;
+    for(k=0;k<3;k++){var src=new Float32Array(n),t=new Float32Array(n),o=c[k];for(i=0;i<n;i++)src[i]=d[i*4+k];
       for(y=0;y<Hh;y++)for(x=0;x<W;x++){i=y*W+x;t[i]=(src[i]+(x>0?src[i-1]:src[i])+(x<W-1?src[i+1]:src[i]))/3}
       for(y=0;y<Hh;y++)for(x=0;x<W;x++){i=y*W+x;o[i]=(t[i]+(y>0?t[i-W]:t[i])+(y<Hh-1?t[i+W]:t[i]))/3}}
-    var F=[null,new Float32Array(n),new Float32Array(n),new Float32Array(n),new Float32Array(n)],cl=function(v){return v<-1?-1:v>1?1:v};
-    for(var i=0;i<n;i++){var R=c[0][i],G=c[1][i],B=c[2][i],mx=Math.max(R,G,B),mn=Math.min(R,G,B);
-      F[1][i]=cl((R-Math.max(G,B))/60);F[2][i]=cl((G-Math.max(R,B))/40);F[3][i]=cl((mn-100)/60)-Math.min(1,Math.max(0,(mx-mn-40)/40));F[4][i]=cl((90-mx)/50)}
-    return {F:F,w:W,h:Hh,rgb:c};
+    var hist=new Uint32Array(256);for(i=0;i<n;i++){var m=Math.max(c[0][i],c[1][i],c[2][i]);hist[m>255?255:m|0]++}
+    function pct(p){var s=0,lim=n*p;for(var v=0;v<256;v++){s+=hist[v];if(s>=lim)return v}return 255}
+    var lo=pct(.1),hi=pct(.92),mid=(lo+hi)/2,sp=Math.max(30,hi-lo)*.3;
+    var F=[null,new Float32Array(n),new Float32Array(n),new Float32Array(n),new Float32Array(n)],RR=new Float32Array(n),GG=new Float32Array(n),cl=function(v){return v<-1?-1:v>1?1:v};
+    for(i=0;i<n;i++){var R=c[0][i],G=c[1][i],B=c[2][i],mx=Math.max(R,G,B),mn=Math.min(R,G,B),q=mx+15,rr=(R-Math.max(G,B))/q,gg=(G-Math.max(R,B))/q,ch=(mx-mn)/q;
+      F[1][i]=cl((rr-.12)/.18);F[2][i]=cl((gg-.08)/.14);F[3][i]=cl((mn-mid)/sp)-Math.min(1,Math.max(0,(ch-.3)/.2));F[4][i]=cl((mid-mx)/sp);
+      RR[i]=mx>lo+.15*(hi-lo)?rr:0;GG[i]=mx>lo+.15*(hi-lo)?gg:0}
+    // ring pixels: clearly red or green (for this picture), with the other colour close by. Walls and logos rarely have both.
+    function top(A){var h=new Uint32Array(101);for(var j=0;j<n;j++){var v=A[j];if(v>0)h[Math.min(100,Math.round(v*100))]++}var s=0,lim=n*.003;for(var v=100;v>=0;v--){s+=h[v];if(s>=lim)return v/100}return 0}
+    var tr=Math.max(.12,.5*top(RR)),tg=Math.max(.08,.5*top(GG)),rad=Math.max(3,Math.round(W/100));
+    function near(A,t){var I=new Int32Array((W+1)*(Hh+1));for(y=0;y<Hh;y++){var row=0;for(x=0;x<W;x++){row+=A[y*W+x]>t?1:0;I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+row}}
+      return function(x,y){var x0=Math.max(0,x-rad),y0=Math.max(0,y-rad),x1=Math.min(W,x+rad+1),y1=Math.min(Hh,y+rad+1);return I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0]}}
+    var nr=near(RR,tr),ng=near(GG,tg),M=new Uint8Array(n);
+    for(y=0;y<Hh;y++)for(x=0;x<W;x++){i=y*W+x;if((RR[i]>tr&&ng(x,y)>0)||(GG[i]>tg&&nr(x,y)>0))M[i]=1}
+    return {F:F,w:W,h:Hh,M:M};
   }
   function tplScore(f,h){var s=0;for(var j=0;j<TPL.n;j++){var x=TPL.x[j],y=TPL.y[j],z=h[6]*x+h[7]*y+h[8],px=Math.round((h[0]*x+h[1]*y+h[2])/z),py=Math.round((h[3]*x+h[4]*y+h[5])/z);
     if(px<0||py<0||px>=f.w||py>=f.h)s-=1;else s+=f.F[TPL.k[j]][py*f.w+px]}return s}
   function autoCal(){
     var big=Math.max(can.width,can.height),k1=504/big,k2=Math.min(1,1008/big),W1=Math.round(can.width*k1),H1=Math.round(can.height*k1);
-    var f=feats(W1,H1),c=f.rgb,P=[],i;
-    for(i=0;i<W1*H1;i++){var R=c[0][i],G=c[1][i],B=c[2][i];if((R>G+50&&R>B+40)||(G>R+30&&G>B+10))P.push(i%W1,(i/W1)|0)}
+    var f=feats(W1,H1),P=[],i;
+    for(i=0;i<W1*H1;i++)if(f.M[i])P.push(i%W1,(i/W1)|0);
     if(P.length<400)return false;
     var mx,my,sxx,syy,sxy,keep=P;
     for(var it=0;it<3;it++){var m=keep.length/2;mx=0;my=0;for(i=0;i<keep.length;i+=2){mx+=keep[i];my+=keep[i+1]}mx/=m;my/=m;
@@ -1047,6 +1060,7 @@ plConnect();
     var best=-1,bd=1e9;pts.forEach(function(q,i){var d=Math.hypot((q[0]-p[0])*r.width,(q[1]-p[1])*r.height);if(d<bd){bd=d;best=i}});
     if(bd>60)return;drag=best;dOff=[pts[best][0]-p[0],pts[best][1]-p[1]];can.setPointerCapture(e.pointerId);e.preventDefault();
   });
+  can.addEventListener('touchstart',function(e){e.preventDefault()},{passive:false}); // no iPhone text selection or magnifier while dragging
   can.addEventListener('pointermove',function(e){if(drag<0)return;var p=evPt(e);pts[drag]=[Math.min(1,Math.max(0,p[0]+dOff[0])),Math.min(1,Math.max(0,p[1]+dOff[1]))];solve()});
   function up(){if(drag<0)return;drag=-1;store()}
   can.addEventListener('pointerup',up);can.addEventListener('pointercancel',up);
@@ -1085,7 +1099,7 @@ plConnect();
     var c=load();pts=c?c.pts:defPts();zoom=hw?(track.getSettings().zoom||hw.min):1;
     if(c&&c.zoom&&!!c.hw===!!hw){zoom=c.zoom;if(hw)track.applyConstraints({advanced:[{zoom:zoom}]}).catch(function(){})} // saved dots belong to the saved zoom
     solve();showZoom();
-    if(!c)setTimeout(findBoard,1200);
+    if(!c)setTimeout(findBoard,2000); // let the camera settle its light first
     cancelAnimationFrame(raf);draw();
   });
   function close(){$('cam').hidden=true;watchStop();cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(function(t){t.stop()});stream=null;track=null;vid.srcObject=null}
@@ -1105,7 +1119,7 @@ plConnect();
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-2125';
+var APP_VERSION='2026-12-20-2150';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
