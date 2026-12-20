@@ -342,8 +342,8 @@ body[data-v=home] #game,body[data-v=home] #logband,body[data-v=home] #menub,body
 @media(max-width:820px){#menu #mboard{display:none}#menu{padding-top:max(12px,env(safe-area-inset-top))}}
 /* Screen slide animation */
 #topcap{view-transition-name:topcap}
-::view-transition-group(root){animation-duration:.34s}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.34s;animation-timing-function:cubic-bezier(.22,.8,.24,1);mix-blend-mode:normal}
+::view-transition-group(root){animation-duration:.42s}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.42s;animation-timing-function:cubic-bezier(.22,.8,.24,1);mix-blend-mode:normal}
 ::view-transition-old(root){animation-name:vt-out-l}
 ::view-transition-new(root){animation-name:vt-in-r}
 html.vt-back::view-transition-old(root){animation-name:vt-out-r;z-index:2}
@@ -1417,7 +1417,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-2230s';
+var APP_VERSION='2026-12-20-2229t';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
