@@ -276,7 +276,8 @@ header{border-bottom:1px solid #2a2a2a}
 .intog button.on{background:var(--cream);color:#000}
 header .wrap{justify-content:flex-start;flex-wrap:nowrap}
 /* iOS 26+ home-screen apps blur the status-bar strip unless a fixed, full-width, solid bar sits there */
-#topcap{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#000;z-index:50;pointer-events:none}
+#topcap{position:fixed;top:0;left:0;right:0;height:max(12px,env(safe-area-inset-top,0px));background:#000;z-index:2147483647;pointer-events:none}
+header.band{padding-top:max(14px,env(safe-area-inset-top,0px))}
 /* keep content clear of the iPhone status bar / notch and home bar */
 header.band{padding-top:max(10px,env(safe-area-inset-top,0px))}
 #menu.band{padding-top:max(clamp(20px,3vw,40px),calc(env(safe-area-inset-top,0px) + 12px))}
@@ -786,7 +787,7 @@ plConnect();
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-1841';
+var APP_VERSION='2026-12-20-1846';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
