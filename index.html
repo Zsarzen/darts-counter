@@ -813,7 +813,7 @@ plConnect();
   <div class="cstage"><div class="cbox" id="cbox"><video id="cvid" playsinline muted autoplay></video><canvas id="ccan"></canvas></div><p id="cmsg"></p></div>
   <p class="chint" id="chint"></p>
   <div class="czoom" id="czoom"><span>Zoom</span><button type="button" data-z="-1" aria-label="Zoom out">−</button><input type="range" id="czr" min="1" max="4" step="0.1" value="1" aria-label="Zoom"><button type="button" data-z="1" aria-label="Zoom in">+</button><b id="czv">1.0×</b></div>
-  <div class="cbtns"><div class="seg2" id="cmode"><button type="button" data-cm="adj" class="on">Adjust</button><button type="button" data-cm="test">Test</button></div><button type="button" id="creset">Reset dots</button></div>
+  <div class="cbtns"><div class="seg2" id="cmode"><button type="button" data-cm="adj" class="on">Adjust</button><button type="button" data-cm="test">Test</button><button type="button" data-cm="darts">Darts</button></div><button type="button" id="creset">Reset dots</button></div>
 </div>
 <style>
 #cam{position:fixed;inset:0;z-index:25;background:#000;color:var(--cream);display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
@@ -837,6 +837,8 @@ plConnect();
 .chint b{color:var(--cream)}
 #cam .cbtns{display:flex;gap:10px}
 #cam .cbtns>*{flex:1}
+#cam .cbtns>.seg2{flex:2}
+.seg2 button{padding:0 6px}
 #cam button{border-color:#555}
 .seg2{display:flex;border:2px solid #555;border-radius:10px;overflow:hidden}
 .seg2 button{flex:1;border:0!important;border-radius:0}
@@ -883,6 +885,76 @@ plConnect();
     if(r>=162)return ['Double '+s,2*s];if(r>=99&&r<=107)return ['Treble '+s,3*s];return ['Single '+s,s];
   }
 
+  /* Dart finder: compares the board before and after a throw (small RGBA frames, w x h).
+     roi marks the pixels on or near the board. Returns null (nothing new), {big:true} (lots changed, e.g. darts pulled out)
+     or {x,y,area}: the tip of the new dart in small-frame pixels. */
+  function findDart(a,b,w,h,roi){
+    var n=w*h,d=new Uint8Array(n),m=new Uint8Array(n),i,x,y,cnt=0,roiN=0;
+    for(i=0;i<n;i++){if(!roi[i])continue;roiN++;var j=i*4,s=Math.abs(a[j]-b[j])+Math.abs(a[j+1]-b[j+1])+Math.abs(a[j+2]-b[j+2]);d[i]=s>255?255:s}
+    // 3x3 average, threshold
+    for(y=1;y<h-1;y++)for(x=1;x<w-1;x++){i=y*w+x;if(!roi[i])continue;
+      var t=d[i-w-1]+d[i-w]+d[i-w+1]+d[i-1]+d[i]+d[i+1]+d[i+w-1]+d[i+w]+d[i+w+1];if(t>540){m[i]=1;cnt++}}
+    if(cnt>roiN*.12)return {big:true};
+    // opening: erode then dilate (3x3), removes speckle noise
+    var e=new Uint8Array(n);
+    for(y=1;y<h-1;y++)for(x=1;x<w-1;x++){i=y*w+x;if(m[i]&&m[i-1]&&m[i+1]&&m[i-w]&&m[i+w]&&m[i-w-1]&&m[i-w+1]&&m[i+w-1]&&m[i+w+1])e[i]=1}
+    m.fill(0);
+    for(y=1;y<h-1;y++)for(x=1;x<w-1;x++){i=y*w+x;if(e[i]){m[i-w-1]=m[i-w]=m[i-w+1]=m[i-1]=m[i]=m[i+1]=m[i+w-1]=m[i+w]=m[i+w+1]=1}}
+    // biggest connected blob
+    var lab=new Int32Array(n),st=new Int32Array(n),best=0,bestA=0,L=0;
+    for(i=0;i<n;i++){if(!m[i]||lab[i])continue;L++;var sp=0,ar=0;st[sp++]=i;lab[i]=L;
+      while(sp){var k=st[--sp];ar++;var kx=k%w,nb=[kx>0?k-1:-1,kx<w-1?k+1:-1,k-w,k+w];
+        for(var q=0;q<4;q++){var o=nb[q];if(o>=0&&o<n&&m[o]&&!lab[o]){lab[o]=L;st[sp++]=o}}}
+      if(ar>bestA){bestA=ar;best=L}}
+    if(!best||bestA<n*.0004)return null;
+    if(bestA>n*.03)return {big:true};
+    // main direction of the blob; the thin end is the tip, the wide end the flight
+    var sx=0,sy=0,xx=0,yy=0,xy=0;
+    for(i=0;i<n;i++)if(lab[i]===best){x=i%w;y=(i/w)|0;sx+=x;sy+=y}
+    var cx=sx/bestA,cy=sy/bestA;
+    for(i=0;i<n;i++)if(lab[i]===best){x=i%w-cx;y=((i/w)|0)-cy;xx+=x*x;yy+=y*y;xy+=x*y}
+    var th=.5*Math.atan2(2*xy,xx-yy),ux=Math.cos(th),uy=Math.sin(th),T=[],N=[];
+    for(i=0;i<n;i++)if(lab[i]===best){x=i%w-cx;y=((i/w)|0)-cy;T.push(x*ux+y*uy);N.push(-x*uy+y*ux)}
+    var lo=Infinity,hi=-Infinity;T.forEach(function(t){if(t<lo)lo=t;if(t>hi)hi=t});var len=hi-lo;
+    function wid(f){var v=[];T.forEach(function(t,k){if(f(t))v.push(N[k])});if(v.length<4)return 0;v.sort(function(p,q){return p-q});return v[Math.floor(v.length*.9)]-v[Math.floor(v.length*.1)]}
+    var wa=wid(function(t){return t<lo+.2*len}),wb=wid(function(t){return t>hi-.2*len});
+    if(len<3*Math.max(wa,wb,1)*.5)return null; // not long and thin: not a dart
+    var tx=0,ty=0,tc=0;
+    T.forEach(function(t,k){if(wa<wb?t<lo+.03*len:t>hi-.03*len){tx+=t;ty+=N[k];tc++}});
+    tx/=tc;ty/=tc;
+    return {x:cx+tx*ux-ty*uy,y:cy+tx*uy+ty*ux,area:bestA};
+  }
+
+  // Darts mode: watch the board, and each time it is still again, look for a new dart
+  var DW=0,DH=0,DK=1,pc=document.createElement('canvas'),pctx=pc.getContext('2d',{willReadFrequently:true}),roi=null,ref=null,prev=null,still=0,checked=false,darts=[],wt=0;
+  function short(x,y){var s=score(x,y),n=s[0];return n==='Miss'?'Miss':n==='Bullseye'?'Bull':n==='Outer bull'?'25':n.charAt(0)==='S'?n.slice(7):n.charAt(0)+n.split(' ')[1]}
+  function grab(){pctx.drawImage(vid,0,0,DW,DH);return pctx.getImageData(0,0,DW,DH).data}
+  function watchStart(){
+    DK=504/Math.max(can.width,can.height);DW=Math.round(can.width*DK);DH=Math.round(can.height*DK);pc.width=DW;pc.height=DH;
+    roi=new Uint8Array(DW*DH);for(var y=0;y<DH;y++)for(var x=0;x<DW;x++){var b=ap(Hi,(x+.5)/DK,(y+.5)/DK);if(Math.hypot(b[0],b[1])<240)roi[y*DW+x]=1}
+    ref=prev=null;still=0;checked=false;darts=[];clearInterval(wt);wt=setInterval(watch,200);dHint();
+  }
+  function watchStop(){clearInterval(wt);wt=0;ref=prev=null}
+  function watch(){
+    if(vid.readyState<2)return;var f=grab();
+    if(prev){var mv=0,tot=0;for(var i=0;i<DW*DH;i+=3){if(!roi[i])continue;tot++;var j=i*4;if(Math.abs(f[j]-prev[j])+Math.abs(f[j+1]-prev[j+1])+Math.abs(f[j+2]-prev[j+2])>60)mv++}
+      if(mv<tot*.002){still++}else{still=0;checked=false}}
+    prev=f;
+    if(still<3||checked)return;checked=true;
+    if(!ref){ref=f;return}
+    var r=findDart(ref,f,DW,DH,roi);
+    if(!r)return;
+    ref=f;
+    if(r.big){if(darts.length){darts=[];dHint('Darts taken out. Throw again.')}return}
+    var b=ap(Hi,r.x/DK,r.y/DK);darts.push({x:r.x/DK,y:r.y/DK,l:short(b[0],b[1]),v:score(b[0],b[1])[1]});if(darts.length>3)darts=darts.slice(-3);dHint();
+  }
+  function dHint(msg){
+    if(mode!=='darts')return;
+    if(msg){hint(msg);return}
+    if(!darts.length){hint('Watching the board. <b>Throw a dart</b> and keep out of the picture until it shows up here.');return}
+    hint(darts.map(function(d,i){return (i+1)+': <b>'+d.l+'</b>'}).join(' &nbsp; ')+' &nbsp; = <b>'+darts.reduce(function(a,d){return a+d.v},0)+'</b>'+(darts.length>=3?'<br>Take the darts out to start again.':''));
+  }
+
   function draw(){
     raf=requestAnimationFrame(draw);
     var W=can.width,Ht=can.height;if(!W)return;
@@ -900,6 +972,8 @@ plConnect();
       ctx.font='700 '+Math.round(14*u)+'px Barlow,sans-serif';ctx.lineWidth=4*u;ctx.strokeStyle='#000';
       var ty=q[1]+(p[1]>.5?28:-28)*u;ctx.strokeText(LBL[i],q[0],ty);ctx.fillStyle='#ffd23f';ctx.fillText(LBL[i],q[0],ty)});
     if(mode==='adj'&&drag>=0)loupe(px(pts[drag]),u);
+    if(mode==='darts')darts.forEach(function(d,i){ctx.beginPath();ctx.arc(d.x,d.y,7*u,0,7);ctx.fillStyle='#ffd23f';ctx.fill();ctx.lineWidth=2.5*u;ctx.strokeStyle='#000';ctx.stroke();
+      ctx.font='700 '+Math.round(16*u)+'px Oswald,sans-serif';ctx.lineWidth=4*u;ctx.strokeText(d.l,d.x+14*u,d.y-14*u);ctx.fillStyle='#ffd23f';ctx.fillText(d.l,d.x+14*u,d.y-14*u)});
     if(mode==='test'&&test){var q=ap(H,test[0],test[1]);ctx.beginPath();ctx.arc(q[0],q[1],7*u,0,7);ctx.fillStyle='#ffd23f';ctx.fill();ctx.lineWidth=2.5*u;ctx.strokeStyle='#000';ctx.stroke()}
   }
   // magnified view around the dot being dragged, so the finger doesn't hide it
@@ -923,8 +997,8 @@ plConnect();
   can.addEventListener('pointerup',up);can.addEventListener('pointercancel',up);
 
   function hint(h){$('chint').innerHTML=h}
-  function setMode(m){mode=m;test=null;document.querySelectorAll('#cmode [data-cm]').forEach(function(b){b.classList.toggle('on',b.dataset.cm===m)});
-    hint(m==='adj'?'Drag each yellow dot onto the <b>outer edge of the double ring</b>, where the two numbers meet. The white lines should then sit on the wires.':'Tap anywhere on the board to see what a dart there would score.')}
+  function setMode(m){mode=m;test=null;$('creset').textContent=m==='darts'?'Clear darts':'Reset dots';if(m==='darts')watchStart();else watchStop();document.querySelectorAll('#cmode [data-cm]').forEach(function(b){b.classList.toggle('on',b.dataset.cm===m)});
+    if(m!=='darts')hint(m==='adj'?'Drag each yellow dot onto the <b>outer edge of the double ring</b>, where the two numbers meet. The white lines should then sit on the wires.':'Tap anywhere on the board to see what a dart there would score.')}
 
   // Zoom: the camera's own zoom where the browser allows it, otherwise the picture is enlarged on screen
   function showZoom(){$('czr').value=zoom;$('czv').textContent=zoom.toFixed(1)+'×';var t=hw?'':'scale('+zoom+')';vid.style.transform=t;can.style.transform=t}
@@ -951,10 +1025,10 @@ plConnect();
     solve();showZoom();
     cancelAnimationFrame(raf);draw();
   });
-  function close(){$('cam').hidden=true;cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(function(t){t.stop()});stream=null;track=null;vid.srcObject=null}
+  function close(){$('cam').hidden=true;watchStop();cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(function(t){t.stop()});stream=null;track=null;vid.srcObject=null}
 
   $('camx').onclick=close;
-  $('creset').onclick=function(){if(!can.width)return;pts=defPts();solve();store();setMode('adj')};
+  $('creset').onclick=function(){if(!can.width)return;if(mode==='darts'){watchStart();return}pts=defPts();solve();store();setMode('adj')};
   $('cmode').addEventListener('click',function(e){var b=e.target.closest('[data-cm]');if(b&&H)setMode(b.dataset.cm)});
   var ob=$('tocam');if(ob)ob.onclick=open;
   document.addEventListener('visibilitychange',function(){if(document.hidden&&stream)close()});
@@ -968,7 +1042,7 @@ plConnect();
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-1935';
+var APP_VERSION='2026-12-20-2010';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
