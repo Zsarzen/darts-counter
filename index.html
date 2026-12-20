@@ -988,7 +988,7 @@ plConnect();
       RR[i]=mx>lo+.15*(hi-lo)?rr:0;GG[i]=mx>lo+.15*(hi-lo)?gg:0}
     // ring pixels: clearly red or green (for this picture), with the other colour close by. Walls and logos rarely have both.
     function top(A){var h=new Uint32Array(101);for(var j=0;j<n;j++){var v=A[j];if(v>0)h[Math.min(100,Math.round(v*100))]++}var s=0,lim=n*.003;for(var v=100;v>=0;v--){s+=h[v];if(s>=lim)return v/100}return 0}
-    var tr=Math.max(.12,.5*top(RR)),tg=Math.max(.08,.5*top(GG)),rad=Math.max(3,Math.round(W/100));
+    var tr=Math.max(.12,.5*top(RR)),tg=Math.max(.08,.5*top(GG)),rad=Math.max(4,Math.round(W/40));
     function near(A,t){var I=new Int32Array((W+1)*(Hh+1));for(y=0;y<Hh;y++){var row=0;for(x=0;x<W;x++){row+=A[y*W+x]>t?1:0;I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+row}}
       return function(x,y){var x0=Math.max(0,x-rad),y0=Math.max(0,y-rad),x1=Math.min(W,x+rad+1),y1=Math.min(Hh,y+rad+1);return I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0]}}
     var nr=near(RR,tr),ng=near(GG,tg),M=new Uint8Array(n);
@@ -997,11 +997,36 @@ plConnect();
   }
   function tplScore(f,h){var s=0;for(var j=0;j<TPL.n;j++){var x=TPL.x[j],y=TPL.y[j],z=h[6]*x+h[7]*y+h[8],px=Math.round((h[0]*x+h[1]*y+h[2])/z),py=Math.round((h[3]*x+h[4]*y+h[5])/z);
     if(px<0||py<0||px>=f.w||py>=f.h)s-=1;else s+=f.F[TPL.k[j]][py*f.w+px]}return s}
-  function autoCal(){
+  function colr(f,x,y){x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=f.w||y>=f.h)return 0;var i=y*f.w+x;return Math.max(f.F[1][i],f.F[2][i])}
+  function edges(f,h){ // [board x, board y, image x, image y] for ring edges found along lines out from the centre
+    var out=[],rings=[[162,1],[170,-1],[99,1],[107,-1]];
+    for(var i=0;i<20;i++)for(var da=-5;da<=5;da+=2.5){var a=(-90+i*18+da)*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
+      rings.forEach(function(rg){var r0=rg[0],sg=rg[1],best=0,br=0;
+        for(var r=r0-6;r<=r0+6;r+=.5){var p=ap(h,(r-1)*ca,(r-1)*sa),q=ap(h,(r+1)*ca,(r+1)*sa),g=sg*(colr(f,q[0],q[1])-colr(f,p[0],p[1]));if(g>best){best=g;br=r}}
+        if(best>.6){var p=ap(h,br*ca,br*sa);out.push([r0*ca,r0*sa,p[0],p[1]])}})}
+    return out}
+  function lsq(E){ // least-squares homography board -> image from many points, dropping the worst ones once
+    function fitE(E){var A=[],b=[],i,j,k,s=1/170,t=1/1000,N=new Array(64).fill(0),v=new Array(8).fill(0);
+      E.forEach(function(e){var x=e[0]*s,y=e[1]*s,u=e[2]*t,w=e[3]*t,r1=[x,y,1,0,0,0,-u*x,-u*y],r2=[0,0,0,x,y,1,-w*x,-w*y];
+        for(j=0;j<8;j++){v[j]+=r1[j]*u+r2[j]*w;for(k=0;k<8;k++)N[j*8+k]+=r1[j]*r1[k]+r2[j]*r2[k]}});
+      for(var c=0;c<8;c++){var pv=c;for(var r=c+1;r<8;r++)if(Math.abs(N[r*8+c])>Math.abs(N[pv*8+c]))pv=r;
+        for(k=0;k<8;k++){var tt=N[c*8+k];N[c*8+k]=N[pv*8+k];N[pv*8+k]=tt}tt=v[c];v[c]=v[pv];v[pv]=tt;if(Math.abs(N[c*8+c])<1e-15)return null;
+        for(r=0;r<8;r++)if(r!==c){var fq=N[r*8+c]/N[c*8+c];for(k=c;k<8;k++)N[r*8+k]-=fq*N[c*8+k];v[r]-=fq*v[c]}}
+      var g=v.map(function(q,i){return q/N[i*8+i]});
+      return [g[0]*s/t,g[1]*s/t,g[2]/t,g[3]*s/t,g[4]*s/t,g[5]/t,g[6]*s,g[7]*s,1]}
+    var h=fitE(E);if(!h)return null;
+    var res=E.map(function(e){var q=ap(h,e[0],e[1]);return Math.hypot(q[0]-e[2],q[1]-e[3])}),srt=res.slice().sort(function(a,b){return a-b}),lim=Math.max(1.5,3*srt[srt.length>>1]);
+    var E2=E.filter(function(e,i){return res[i]<=lim});return E2.length>=30?fitE(E2):h}
+  function autoCal(only){ // only: just fine-tune the dots as they are
     var big=Math.max(can.width,can.height),k1=504/big,k2=Math.min(1,1008/big),W1=Math.round(can.width*k1),H1=Math.round(can.height*k1);
     var f=feats(W1,H1),P=[],i;
+    function climb(f,step,stop){var cur=tplScore(f,homog([0,1,2,3].map(bp),D)),mv=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
+      for(;step>=stop;step/=2){var imp=true;while(imp){imp=false;for(var j=0;j<4;j++)for(var q=0;q<8;q++){var E=D.map(function(p){return p.slice()});E[j][0]+=mv[q][0]*step;E[j][1]+=mv[q][1]*step;var h=homog([0,1,2,3].map(bp),E);if(!h)continue;var v=tplScore(f,h);if(v>cur){cur=v;D=E;imp=true}}}}
+      return cur}
+    var D;
+    if(only&&pts){D=pts.map(function(p){return [p[0]*f.w,p[1]*f.h]})}else{
     for(i=0;i<W1*H1;i++)if(f.M[i])P.push(i%W1,(i/W1)|0);
-    if(P.length<400)return false;
+    if(P.length<300)return false;
     var mx,my,sxx,syy,sxy,keep=P;
     for(var it=0;it<3;it++){var m=keep.length/2;mx=0;my=0;for(i=0;i<keep.length;i+=2){mx+=keep[i];my+=keep[i+1]}mx/=m;my/=m;
       sxx=syy=sxy=0;for(i=0;i<keep.length;i+=2){var dx=keep[i]-mx,dy=keep[i+1]-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy}sxx/=m;syy/=m;sxy/=m;
@@ -1012,14 +1037,15 @@ plConnect();
     var L=[(sxx+dt)/sq*g,sxy/sq*g,sxy/sq*g,(syy+dt)/sq*g],best=-1e9,th0=0,res={};
     for(var th=0;th<360;th+=2){var t=th*Math.PI/180,co=Math.cos(t),si=Math.sin(t),h=[L[0]*co+L[1]*si,-L[0]*si+L[1]*co,mx,L[2]*co+L[3]*si,-L[2]*si+L[3]*co,my,0,0,1],s=tplScore(f,h);res[th]=h;if(s>best){best=s;th0=th}}
     var hb=null,ub=-2;for(var q=0;q<10;q++){var h=res[(th0+q*36)%360],u=h[4]/Math.hypot(h[1],h[4]);if(u>ub){ub=u;hb=h}} // pick the turn with 20 at the top
-    var D=[0,1,2,3].map(function(j){var b=bp(j);return ap(hb,b[0],b[1])});
-    function climb(f,step,stop){var cur=tplScore(f,homog([0,1,2,3].map(bp),D)),mv=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
-      for(;step>=stop;step/=2){var imp=true;while(imp){imp=false;for(var j=0;j<4;j++)for(var q=0;q<8;q++){var E=D.map(function(p){return p.slice()});E[j][0]+=mv[q][0]*step;E[j][1]+=mv[q][1]*step;var h=homog([0,1,2,3].map(bp),E);if(!h)continue;var v=tplScore(f,h);if(v>cur){cur=v;D=E;imp=true}}}}
-      return cur}
+    D=[0,1,2,3].map(function(j){var b=bp(j);return ap(hb,b[0],b[1])});
     var cA=climb(f,16,1),DA=D;
     if(pts){D=pts.map(function(p){return [p[0]*f.w,p[1]*f.h]});var cU=climb(f,4,1);if(cA>cU)D=DA} // also try from the dots as they are now
+    }
     if(k2>k1){var r=k2/k1;D=D.map(function(p){return [p[0]*r,p[1]*r]});f=feats(Math.round(can.width*k2),Math.round(can.height*k2));}
     var fin=climb(f,2,.5);
+    // Last step, for precision: find the real edges of the double and treble rings around the board and fit to all of them
+    for(var it2=0;it2<3;it2++){var h0=homog([0,1,2,3].map(bp),D),E=edges(f,h0);if(E.length<40)break;var h1=lsq(E);if(!h1)break;
+      var D1=[0,1,2,3].map(function(j){var b=bp(j);return ap(h1,b[0],b[1])});if(tplScore(f,homog([0,1,2,3].map(bp),D1))<fin-TPL.n*.02)break;D=D1}
     pts=D.map(function(p){return [p[0]/f.w,p[1]/f.h]});solve();store();
     return fin/TPL.n;
   }
@@ -1032,7 +1058,7 @@ plConnect();
     ctx.beginPath();
     [8,17,99,107,162,170].forEach(function(r){for(var j=0;j<=96;j++){var a=j/96*2*Math.PI,q=ap(H,r*Math.cos(a),r*Math.sin(a));j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])}});
     for(var i=0;i<20;i++){var a=(-81+i*18)*Math.PI/180,p=ap(H,17*Math.cos(a),17*Math.sin(a)),q=ap(H,170*Math.cos(a),170*Math.sin(a));ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1])}
-    ctx.lineWidth=3.5*u;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.stroke();ctx.lineWidth=1.5*u;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.stroke();
+    ctx.lineWidth=2.2*u;ctx.strokeStyle='rgba(0,0,0,.35)';ctx.stroke();ctx.lineWidth=1*u;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.stroke();
     ctx.font='700 '+Math.round(15*u)+'px Oswald,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(255,255,255,.9)';
     ORDER.forEach(function(s,i){var a=(-90+i*18)*Math.PI/180,q=ap(H,190*Math.cos(a),190*Math.sin(a));ctx.fillText(s,q[0],q[1])});
     if(mode==='adj')pts.forEach(function(p,i){var q=px(p);
@@ -1075,7 +1101,7 @@ plConnect();
   function setZoom(z){
     var lo=hw?hw.min:1,hi=hw?hw.max:4;z=Math.min(hi,Math.max(lo,Math.round(z*10)/10));if(z===zoom){showZoom();return}
     if(hw&&pts){var f=z/zoom;pts=pts.map(function(p){return [.5+(p[0]-.5)*f,.5+(p[1]-.5)*f]});solve()} // keep the lines roughly on the board
-    zoom=z;showZoom();if(hw)track.applyConstraints({advanced:[{zoom:z}]}).catch(function(){});if(pts)store();
+    zoom=z;showZoom();if(hw){track.applyConstraints({advanced:[{zoom:z}]}).catch(function(){});clearTimeout(zt);zt=setTimeout(refine,1500)}if(pts)store();
   }
   $('czr').addEventListener('input',function(){setZoom(+this.value)});
   $('czoom').addEventListener('click',function(e){var b=e.target.closest('[data-z]');if(b)setZoom(zoom+(+b.dataset.z)*.5)});
@@ -1084,8 +1110,11 @@ plConnect();
     hint('Looking for the board…');
     setTimeout(function(){var q=0;try{q=autoCal()}catch(e){q=false}
       if(q===false){hint('I couldn\'t find the board. Make sure the whole board is in the picture, then tap <b>Find board</b> again, or drag the dots yourself.');return}
-      hint(q>.45?'<b>Board found.</b> Check that the white lines sit on the wires. If a dot is off, drag it.':'Not sure I found it. Check the white lines, then drag the dots or tap <b>Find board</b> again.')},60);
+      hint(q>.45?'<b>Board found.</b> Check that the white lines sit on the wires. If a dot is off, drag it.':'Not sure I found it. Check the white lines, then drag the dots or tap <b>Find board</b> again.');
+      setTimeout(refine,900)},60);
   }
+  function refine(){if(pts&&can.width&&mode!=='darts'&&drag<0)try{autoCal(true)}catch(e){}} // fine-tune again after the camera settles
+  var zt=0;
 
   function open(){
     $('cam').hidden=false;setMode('adj');$('cmsg').textContent='Starting camera…';
@@ -1129,7 +1158,7 @@ plConnect();
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-2200';
+var APP_VERSION='2026-12-20-2225';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
