@@ -285,6 +285,23 @@ header.band{padding-top:max(10px,env(safe-area-inset-top,0px))}
 #tomenu{flex:none;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;margin-left:-8px;color:var(--cream)}
 #tomenu:active{background:#242424}
 @media(hover:hover){#tomenu:hover{background:#242424}}
+/* Phone: during a match the screen is fixed like an app (no page scrolling) */
+@media(max-width:820px){
+  html:has(body[data-v=play]),body[data-v=play]{height:100%;overflow:hidden;overscroll-behavior:none}
+  body[data-v=play]{height:100vh;height:100dvh;min-height:0!important;display:flex;flex-direction:column}
+  body[data-v=play] #game{flex:1;min-height:0;display:flex;flex-direction:column}
+  body[data-v=play] .play{flex:1;min-height:0;width:100%;grid-template-rows:auto minmax(0,1fr);align-items:stretch}
+  body[data-v=play]:not([data-g=atc]):not([data-in=board]) .play{grid-template-rows:minmax(0,1fr)}
+  body[data-v=play] .play>section:last-child{min-height:0}
+  body[data-v=play] #bcol{display:flex;flex-direction:column;min-height:0}
+  body[data-v=play] svg#board{flex:1;min-height:0;width:100%;height:100%;max-width:none}
+  body[data-v=play]:not([data-g=atc]):not([data-in=board]) .keys{min-height:0;grid-auto-rows:minmax(40px,1fr)}
+  body[data-v=play] .hint{display:none}
+}
+@media(max-width:820px) and (max-height:700px){
+  body[data-v=play]:not([data-g=atc]):not([data-in=board]) .keys{grid-auto-rows:minmax(30px,1fr)}
+  body[data-v=play] .card .rm{font-size:clamp(52px,20vw,96px)}
+}
 /* Big scores, readable from a distance */
 .card .rm{font-size:clamp(72px,9vw,120px);line-height:.9;letter-spacing:-.01em}
 @media(max-width:820px){
@@ -787,7 +804,7 @@ plConnect();
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-1846';
+var APP_VERSION='2026-12-20-1856';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
