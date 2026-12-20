@@ -968,7 +968,7 @@ plConnect();
   }
 
   // Darts mode: watch the board, and each time it is still again, look for a new dart
-  var DW=0,DH=0,DK=1,pc=document.createElement('canvas'),pctx=pc.getContext('2d',{willReadFrequently:true}),roi=null,ref=null,prev=null,still=0,checked=false,darts=[],wt=0;
+  var DW=0,DH=0,DK=1,pc=document.createElement('canvas'),pctx=pc.getContext('2d',{willReadFrequently:true}),roi=null,ref=null,prev=null,base=null,still=0,checked=false,darts=[],wt=0;
   function short(x,y){var s=score(x,y),n=s[0];return n==='Miss'?'Miss':n==='Bullseye'?'Bull':n==='Outer bull'?'25':n.charAt(0)==='S'?n.slice(7):n.charAt(0)+n.split(' ')[1]}
   function grab(){pctx.drawImage(vid,0,0,DW,DH);return pctx.getImageData(0,0,DW,DH).data}
   function watchStart(){
@@ -992,9 +992,13 @@ plConnect();
     prev=f;
     if(still>=3&&!darts.length&&Date.now()-lastCheck>30000){recheck();return}
     if(still<3||checked)return;checked=true;
-    if(!ref){ref=f;return}
-    var r=findDart(ref,f,DW,DH,roi);
+    if(!ref){ref=f;if(!darts.length)base=f;return}
+    // board back to how it was before the first dart (or a 4th change after 3 darts): the darts were pulled out
+    var out=false;
+    if(darts.length&&base){var ch=0,tt=0;for(var i=0;i<DW*DH;i+=3){if(!roi[i])continue;tt++;var j=i*4;if(Math.abs(f[j]-base[j])+Math.abs(f[j+1]-base[j+1])+Math.abs(f[j+2]-base[j+2])>60)ch++}out=ch<tt*.004}
+    var r=out?{big:true}:findDart(ref,f,DW,DH,roi);
     if(!r)return;
+    if(!r.big&&darts.length>=3)r={big:true};
     ref=f;
     if(r.big){var had=darts.length;darts=[];if(live&&window.dartsGame)window.dartsGame.endTurn(); // darts pulled out: the turn is over
       recheck();if(had&&!/moved/.test($('chint').textContent))dHint('Darts taken out. Throw again.');return}
@@ -1258,7 +1262,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-21-0000';
+var APP_VERSION='2026-12-21-0010';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
