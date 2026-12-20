@@ -940,21 +940,30 @@ plConnect();
   function grab(){pctx.drawImage(vid,0,0,DW,DH);return pctx.getImageData(0,0,DW,DH).data}
   function watchStart(){
     DK=504/Math.max(can.width,can.height);DW=Math.round(can.width*DK);DH=Math.round(can.height*DK);pc.width=DW;pc.height=DH;
-    roi=new Uint8Array(DW*DH);for(var y=0;y<DH;y++)for(var x=0;x<DW;x++){var b=ap(Hi,(x+.5)/DK,(y+.5)/DK);if(Math.hypot(b[0],b[1])<240)roi[y*DW+x]=1}
+    makeRoi();
     ref=prev=null;still=0;checked=false;darts=[];clearInterval(wt);wt=setInterval(watch,200);dHint();
   }
+  function makeRoi(){roi=new Uint8Array(DW*DH);for(var y=0;y<DH;y++)for(var x=0;x<DW;x++){var b=ap(Hi,(x+.5)/DK,(y+.5)/DK);if(Math.hypot(b[0],b[1])<240)roi[y*DW+x]=1}}
+  // If the phone or its stand got bumped, find the board again by itself
+  var lastCheck=Date.now();
+  function recheck(){lastCheck=Date.now();var old=pts&&pts.map(function(p){return p.slice()}),q=false;try{q=autoCal()}catch(e){}
+    pc.width=DW;pc.height=DH;if(q===false||q<.4){if(old){pts=old;solve();store()}}
+    makeRoi();ref=null;prev=null;still=0;checked=false;
+    var mv=old?Math.max.apply(null,pts.map(function(p,i){return Math.hypot((p[0]-old[i][0])*can.width,(p[1]-old[i][1])*can.height)})):0;
+    if(mv>3){darts.forEach(place);dHint('The picture moved, so I lined the board up again.')}}
   function watchStop(){clearInterval(wt);wt=0;ref=prev=null}
   function watch(){
     if(vid.readyState<2)return;var f=grab();
     if(prev){var mv=0,tot=0;for(var i=0;i<DW*DH;i+=3){if(!roi[i])continue;tot++;var j=i*4;if(Math.abs(f[j]-prev[j])+Math.abs(f[j+1]-prev[j+1])+Math.abs(f[j+2]-prev[j+2])>60)mv++}
       if(mv<tot*.002){still++}else{still=0;checked=false}}
     prev=f;
+    if(still>=3&&!darts.length&&Date.now()-lastCheck>30000){recheck();return}
     if(still<3||checked)return;checked=true;
     if(!ref){ref=f;return}
     var r=findDart(ref,f,DW,DH,roi);
     if(!r)return;
     ref=f;
-    if(r.big){if(darts.length){darts=[];dHint('Darts taken out. Throw again.')}return}
+    if(r.big){var had=darts.length;darts=[];recheck();if(had&&!/moved/.test($('chint').textContent))dHint('Darts taken out. Throw again.');return}
     var d={rx:r.x/DK,ry:r.y/DK,ax:r.ax,ay:r.ay};place(d);darts.push(d);if(darts.length>3)darts=darts.slice(-3);dHint();
   }
   // Tip correction learned from the darts you drag into place: how far past (or short of) the seen tip the dart really is, in mm
@@ -1175,7 +1184,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-2250';
+var APP_VERSION='2026-12-20-2305';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
