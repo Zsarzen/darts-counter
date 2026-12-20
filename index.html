@@ -340,6 +340,20 @@ body[data-v=home] #game,body[data-v=home] #logband,body[data-v=home] #menub,body
 #mback:active{background:#242424}
 #mf fieldset:has(#gmx01),#mf fieldset:has(#sc501){display:none}
 @media(max-width:820px){#menu #mboard{display:none}#menu{padding-top:max(12px,env(safe-area-inset-top))}}
+/* Screen slide animation */
+#topcap{view-transition-name:topcap}
+::view-transition-group(root){animation-duration:.34s}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.34s;animation-timing-function:cubic-bezier(.22,.8,.24,1);mix-blend-mode:normal}
+::view-transition-old(root){animation-name:vt-out-l}
+::view-transition-new(root){animation-name:vt-in-r}
+html.vt-back::view-transition-old(root){animation-name:vt-out-r;z-index:2}
+html.vt-back::view-transition-new(root){animation-name:vt-in-l;z-index:1}
+@keyframes vt-in-r{from{transform:translateX(100%)}to{transform:none}}
+@keyframes vt-out-l{from{transform:none;filter:brightness(1)}to{transform:translateX(-30%);filter:brightness(.45)}}
+@keyframes vt-out-r{from{transform:none}to{transform:translateX(100%)}}
+@keyframes vt-in-l{from{transform:translateX(-30%);filter:brightness(.45)}to{transform:none;filter:brightness(1)}}
+::view-transition-new(root){box-shadow:-12px 0 32px #000c}
+html.vt-back::view-transition-old(root){box-shadow:-12px 0 32px #000c}
 /* Typed score a little bigger */
 #disp{font-size:42px;min-height:62px}
 @media(max-width:820px){#disp{font-size:40px;min-height:58px}}
@@ -717,8 +731,15 @@ function renderHome(){
   ps.forEach(p=>{const x=(p.hist||[]).slice(0,10).filter(e=>e.mode!=='atc'),t=x.reduce((s,e)=>s+(e.turns||0),0);if(t){const a=x.reduce((s,e)=>s+(e.pts||0),0)/t;if(!best||a>best.a)best={n:p.name,a}}});
   $('hstat').textContent=ps.length?`${ps.length} player${ps.length>1?'s':''}${best?' · best avg '+best.a.toFixed(1)+' ('+best.n+')':''}`:'Players & their last 10 matches';
 }
-function goSetup(k){const f=st.form;if(k==='atc')f.mode='atc';else{f.mode='x01';f.start=+k}st.view='menu';save();render();scrollTo(0,0)}
-function goHome(){st.view='home';save();render();scrollTo(0,0)}
+// Slide between screens: forward slides in from the right, back from the left
+function slide(fn,back){
+  const run=()=>{fn();scrollTo(0,0)};
+  if(!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches)return run();
+  const de=document.documentElement;de.classList.toggle('vt-back',!!back);
+  const t=document.startViewTransition(run);t.finished.finally(()=>de.classList.remove('vt-back'));
+}
+function goSetup(k){slide(()=>{const f=st.form;if(k==='atc')f.mode='atc';else{f.mode='x01';f.start=+k}st.view='menu';save();render()})}
+function goHome(){if(st.view==='home')return;slide(()=>{st.view='home';save();render()},true)}
 const MC=['#ffd23f','#4cc9f0','#ff7ab6','#b8f35b','#c77dff','#ff9f1c'];
 function bullTap(e){
   const bo=m.bo;if(bo.pts.length>=bo.who.length)return;
@@ -836,12 +857,12 @@ function start(d){
   $('askundo').onclick=undo;
   $('tomenu').onclick=goHome;$('mback').onclick=goHome;
   $('home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goSetup(b.dataset.go)});
-  $('cont').onclick=()=>{st.view=m.first===null?'bull':'play';save();render()};
+  $('cont').onclick=()=>slide(()=>{st.view=m.first===null?'bull':'play';save();render()});
   // menu form
   $('plist').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined){st.form.names[+i]=e.target.value;save();renderSaved()}});
   $('saved').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b||!PL[b.dataset.add])return;const f=st.form,nm=PL[b.dataset.add].name;
     const i=f.names.findIndex(x=>!x.trim());if(i>=0)f.names[i]=nm;else if(f.names.length<6)f.names.push(nm);else return;save();renderMenu()});
-  $('tostats').onclick=()=>{st.view='stats';delArm=null;save();render()};
+  $('tostats').onclick=()=>slide(()=>{st.view='stats';delArm=null;save();render()});
   $('slist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
     if(delArm===id){delArm=null;plDelete(id)}else delArm=id;renderStats()});
   $('plist').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){st.form.names.splice(+b.dataset.rm,1);save();renderMenu()}});
@@ -854,7 +875,7 @@ function start(d){
     else if(t.id==='fdbl')f.dbl=t.checked;else if(t.id==='fbull')f.bull=t.checked;
     $('fdesc').textContent=fmtText(f.sets,f.legs);save();
   });
-  $('mf').addEventListener('submit',e=>{e.preventDefault();startMatch()});
+  $('mf').addEventListener('submit',e=>{e.preventDefault();slide(startMatch)});
   addEventListener('keydown',e=>{
     if(st.view!=='play'||e.target.closest('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;
     if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('⌫');else if(e.key==='Enter'&&!e.target.closest('button'))enterTotal();
@@ -1396,7 +1417,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-2235h';
+var APP_VERSION='2026-12-20-2230s';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
