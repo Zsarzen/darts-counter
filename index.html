@@ -519,7 +519,7 @@ function statBlock(p){
   const figs=[[h.length,'Matches'],[h.length?Math.round(100*wins/h.length)+'%':'–','Won'],[turns?(sum(x,'pts')/turns).toFixed(1):'–','3-dart avg'],
     [coDen(x)?Math.round(100*sum(x,'coHit')/coDen(x))+'%':'–','Checkout rate'],[sum(x,'t180'),'180s'],[sum(x,'t140'),'140+'],[sum(x,'t100'),'100+'],[Math.max(0,...x.map(e=>e.hiCo||0))||'–','High checkout'],
     [h.length?sum(h,'legsW')+'–'+sum(h,'legsL'):'–','Legs won–lost'],...(a.length?[[darts?Math.round(100*sum(a,'hits')/darts)+'%':'–','Clock hit rate']]:[])];
-  const rows=h.map(e=>`<li><span>${new Date(e.ts).toLocaleDateString()} · ${e.mode==='atc'?'Clock':e.start} vs ${esc((e.vs||[]).join(', '))}</span><span class="${e.won?'w':'l'}">${e.won?'Won':'Lost'} ${e.legsW}–${e.legsL}</span></li>`).join('');
+  const rows=h.map(e=>`<li><span>${new Date(e.ts).toLocaleDateString()} · ${e.mode==='atc'?'Clock':e.start} ${(e.vs||[]).length?'vs '+esc(e.vs.join(', ')):'solo'}</span><span class="${e.won?'w':'l'}">${e.won?'Won':'Lost'} ${e.legsW}–${e.legsL}</span></li>`).join('');
   return `<div class="pc"><h3>${esc(p.name)}</h3><div class="figs">${figs.map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
     ${rows?`<ol>${rows}</ol>`:'<p class="note" style="color:#b8b8b8">No finished matches yet.</p>'}
     <button type="button" class="del" data-del="${esc(p.id)}">Delete player</button></div>`;
@@ -615,9 +615,9 @@ function startMatch(){
       if(ex)pid=ex.id;else{pid=newId('p');plWrite({id:pid,name,hist:[]})}}
     return {name,legs:0,sets:0,pid};
   });
-  m={id:newId('m'),past:[],mode:f.mode,bull:f.mode==='atc'&&f.atcBull,start:f.start,dbl:f.dbl,sets:f.sets,legs:f.legs,players,first:f.bull?null:0,bo:{who:players.map((_,i)=>i),pts:[]},played:0,setNo:1,legNo:1,turns:[],pend:[],won:null,champ:null};
+  m={id:newId('m'),past:[],mode:f.mode,bull:f.mode==='atc'&&f.atcBull,start:f.start,dbl:f.dbl,sets:f.sets,legs:f.legs,players,first:f.bull&&players.length>1?null:0,bo:{who:players.map((_,i)=>i),pts:[]},played:0,setNo:1,legNo:1,turns:[],pend:[],won:null,champ:null};
   kp='';err='';
-  st.view=f.bull?'bull':'play';
+  st.view=f.bull&&players.length>1?'bull':'play';
   save();render();
 }
 
@@ -641,7 +641,7 @@ function boardSVG(){
 
 function renderMenu(){
   const f=st.form;
-  $('plist').innerHTML=f.names.map((nm,i)=>`<div class="pl"><input type="text" id="n${i}" data-i="${i}" maxlength="20" placeholder="Player ${i+1}" aria-label="Player ${i+1} name" value="${esc(nm)}">${f.names.length>2?`<button type="button" data-rm="${i}" aria-label="Remove player ${i+1}">Remove</button>`:''}</div>`).join('');
+  $('plist').innerHTML=f.names.map((nm,i)=>`<div class="pl"><input type="text" id="n${i}" data-i="${i}" maxlength="20" placeholder="Player ${i+1}" aria-label="Player ${i+1} name" value="${esc(nm)}">${f.names.length>1?`<button type="button" data-rm="${i}" aria-label="Remove player ${i+1}">Remove</button>`:''}</div>`).join('');
   $('addp').style.display=f.names.length<6?'':'none';
   $('sc'+f.start).checked=true;$('gm'+f.mode).checked=true;$('fatcb').checked=f.atcBull;$('fsave').checked=f.save;renderSaved();$('mf').dataset.g=f.mode;
   $('fsets').value=f.sets;$('flegs').value=f.legs;$('fdbl').checked=f.dbl;$('fbull').checked=f.bull;
@@ -935,7 +935,7 @@ plConnect();
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-1915';
+var APP_VERSION='2026-12-20-1905s';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
