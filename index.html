@@ -834,7 +834,7 @@ function render(){
 function start(d){
   st=(d&&d.form)?d:(load()||{view:'home',form:defForm(),m:null});
   st.form={...defForm(),...st.form};
-  m=st.m;if(!d||!d.form){if(st.view==='play'||st.view==='bull'||st.view==='stats'){}else st.view='home'}if(!m&&st.view!=='menu'&&st.view!=='home')st.view='home';if(m&&!m.mode)m.mode='x01';if(m&&!m.bo)m.bo={who:m.players.map((_,i)=>i),pts:[]};
+  m=st.m;if(!d||!d.form)st.view='home';if(!m&&st.view!=='menu'&&st.view!=='home')st.view='home';if(m&&!m.mode)m.mode='x01';if(m&&!m.bo)m.bo={who:m.players.map((_,i)=>i),pts:[]};
   $('board').innerHTML=boardSVG();$('mboard').innerHTML=boardSVG().replace('id="marks"','');$('hboard').innerHTML=boardSVG().replace('id="marks"','').replace(/<title>[^<]*<\/title>/g,'');
   $('fsets').innerHTML=[1,2,3,4,5,6,7].map(i=>`<option value="${i}">${i}</option>`).join('');
   $('flegs').innerHTML=[1,2,3,4,5,6,7].map(i=>`<option value="${i}">${i}</option>`).join('');
@@ -1441,7 +1441,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-20-2237c';
+var APP_VERSION='2026-12-20-2239o';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
