@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f2ead6,#14110e);--ink:light-dark(#17140f,#f2ead6);--soft:light-dark(#e6dcc3,#221d18);--mut:light-dark(#5d5548,#b9ae98);--board:#17140f;--cream:#f2ead6;--red:#d3262c;--green:#1e7b45}
+:root{color-scheme:light dark;--bg:light-dark(#f2ead6,#14110e);--ink:light-dark(#111111,#f2ead6);--soft:light-dark(#e6dcc3,#221d18);--mut:light-dark(#5d5548,#b9ae98);--board:#111111;--cream:#f2ead6;--red:#d3262c;--green:#1e7b45}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -20,7 +20,7 @@ header{background:var(--board);color:var(--cream);padding-block:18px}
 header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
 h1{font:700 clamp(32px,5vw,48px)/1.05 Oswald,Impact,sans-serif;margin:0}
 h2{font:700 24px/1.1 Oswald,Impact,sans-serif;margin:0 0 12px}
-#sub{margin:4px 0 0;color:#cfc4ab}
+#sub{margin:4px 0 0;color:#b8b8b8}
 button{font:600 16px Barlow,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 button.go{background:var(--red);border-color:var(--red);color:#fff}
@@ -29,7 +29,7 @@ button:disabled{opacity:.4;cursor:default}
 @media(max-width:820px){.play{grid-template-columns:minmax(0,1fr)}}
 #bcol{position:relative}
 svg#board{width:100%;max-width:560px;display:block;margin:0 auto;touch-action:manipulation}
-#board path,#board circle.hit{cursor:pointer;stroke:#8a8070;stroke-width:.6}
+#board path,#board circle.hit{cursor:pointer;stroke:#555555;stroke-width:.6}
 #board path:hover,#board circle.hit:hover{filter:brightness(1.35)}
 #board text{fill:var(--cream);font:700 15px Oswald,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .turn{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:14px}
@@ -45,7 +45,7 @@ svg#board{width:100%;max-width:560px;display:block;margin:0 auto;touch-action:ma
 .card.cur{border-color:var(--red);box-shadow:0 6px 0 var(--red)}
 .card .nm{font:700 22px Oswald,sans-serif;overflow-wrap:anywhere}
 .card .rm{grid-row:span 2;font:700 clamp(48px,7vw,72px)/1 Oswald,sans-serif;font-variant-numeric:tabular-nums}
-.card .st{color:#cfc4ab;font-size:15px}
+.card .st{color:#b8b8b8;font-size:15px}
 .card .co{grid-column:1/-1;color:#8fe0ad;font-weight:600;font-size:15px}
 .card .co:empty{display:none}
 .kp{margin-top:20px;background:var(--soft);border-radius:14px;padding:14px}
@@ -74,9 +74,9 @@ body:not([data-v=bull]) #bullbox{display:none}
 #menu .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px);align-items:center}
 @media(max-width:820px){#menu .wrap{grid-template-columns:minmax(0,1fr)}#mboard{max-width:260px;order:-1}}
 #menu h1{font-size:clamp(40px,7vw,64px);margin-bottom:6px}
-#menu .lead{color:#cfc4ab;margin:0 0 20px}
+#menu .lead{color:#b8b8b8;margin:0 0 20px}
 #mboard{width:100%;max-width:520px;margin:0 auto;display:block}
-#mboard path,#mboard circle{stroke:#8a8070;stroke-width:.6}
+#mboard path,#mboard circle{stroke:#555555;stroke-width:.6}
 #mboard text{fill:var(--cream);font:700 15px Oswald,sans-serif;text-anchor:middle;dominant-baseline:central}
 .form{background:var(--bg);color:var(--ink);border-radius:16px;padding:20px;display:grid;gap:16px}
 .form h2{margin:0}
@@ -94,7 +94,7 @@ body:not([data-v=bull]) #bullbox{display:none}
 #fdesc{margin:0;color:var(--mut)}
 #cont{margin-bottom:16px;width:100%;border-color:var(--cream)}
 #bullbox{background:var(--board);color:var(--cream);border-radius:16px;padding:20px}
-#bullbox p{color:#cfc4ab;margin:0 0 14px}
+#bullbox p{color:#b8b8b8;margin:0 0 14px}
 #bullbtns{display:grid;gap:10px}
 #bullbtns button{border-color:var(--cream);font:700 22px Oswald,sans-serif;min-height:56px}
 #bullbtns button:hover{background:var(--red);border-color:var(--red)}
@@ -148,7 +148,7 @@ body[data-v=stats] #game,body[data-v=stats] #logband{display:none}
 .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .figs div{background:#ffffff10;border-radius:10px;padding:8px 10px}
 .figs b{display:block;font:700 28px/1.1 Oswald,sans-serif}
-.figs small{color:#cfc4ab;font-size:13px}
+.figs small{color:#b8b8b8;font-size:13px}
 .pc ol{list-style:none;margin:14px 0 0;padding:0;font-size:15px}
 .pc li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #ffffff1c}
 .pc li .w{color:#8fe0ad;font-weight:600}.pc li .l{color:#ff8a8e;font-weight:600}
@@ -160,7 +160,7 @@ body[data-v=stats] #game,body[data-v=stats] #logband{display:none}
 #wst:empty{display:none}
 #wst table{border-collapse:collapse;margin:0 auto;font-variant-numeric:tabular-nums}
 #wst th,#wst td{padding:6px 12px;text-align:right;border-bottom:1px solid #ffffff1c;white-space:nowrap}
-#wst th:first-child,#wst td:first-child{text-align:left;color:#cfc4ab;font-weight:400}
+#wst th:first-child,#wst td:first-child{text-align:left;color:#b8b8b8;font-weight:400}
 #wst thead th{font:700 18px Oswald,sans-serif;color:var(--cream)}
 #wst td.hi{color:#8fe0ad;font-weight:600}
 </style>
@@ -176,7 +176,7 @@ html.locked #gate{display:flex;min-height:100vh;align-items:center;justify-conte
 #gate form{display:grid;gap:12px;width:min(320px,100%)}
 #gate h1{text-align:center}
 #gate input,#gate button{font:inherit;font-size:18px;padding:12px 14px;border-radius:10px;border:2px solid var(--cream)}
-#gate input{background:#fff;color:#17140f}
+#gate input{background:#fff;color:#111111}
 #gate button{background:var(--red);color:#fff;border-color:var(--red);font-weight:600;cursor:pointer}
 #gate p{margin:0;min-height:1.5em;text-align:center;color:#ff8a8a}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -185,7 +185,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #ask.show{display:grid}
 #ask>div{background:var(--board);color:var(--cream);padding:24px;border-radius:16px;border:4px solid var(--green);width:min(360px,100%)}
 #ask p{font:700 30px/1.1 Oswald,sans-serif;margin:0 0 6px}
-#ask small{display:block;color:#cfc4ab;font-size:15px;margin-bottom:16px}
+#ask small{display:block;color:#b8b8b8;font-size:15px;margin-bottom:16px}
 .askb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .askb button{font:700 30px Oswald,sans-serif;min-height:64px;background:var(--cream);color:var(--board);border-color:var(--cream)}
 .askb button:active{transform:translateY(2px) scale(.96)}
@@ -256,18 +256,19 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 }
 </style>
 <style>/* Black theme (OLED friendly) */
-:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#000;--ink:#f2ead6;--soft:#121110;--mut:#a39a88;--board:#1a1714}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#000;--ink:#f2ead6;--soft:#101010;--mut:#a6a6a6;--board:#181818}
 header,#menu{background:#000}
-header{border-bottom:1px solid #2a2622}
+header{border-bottom:1px solid #2a2a2a}
 .form,.empty{background:var(--soft)}
-.card,.pc,#bullbox{border:1px solid #2a2622}
+.card,.pc,#bullbox{border:1px solid #2a2a2a}
 .card.cur{border:3px solid var(--red)}
-.keys button{background:#24201c;color:var(--cream)}
-.keys button:hover{background:#2c2824}
-.keys button:active,.keys button.pr{background:#3a342e;color:var(--cream)}
-.quick button{background:#000;border-color:#3a342e}
-.slot{background:#24201c}
+.keys button{background:#242424;color:var(--cream)}
+.keys button:hover{background:#2e2e2e}
+.keys button:active,.keys button.pr{background:#3c3c3c;color:var(--cream)}
+.quick button{background:#000;border-color:#3c3c3c}
+.slot{background:#242424}
 .slot.on{background:var(--cream);color:#000}
+.intog button.on{background:var(--cream);color:#000}
 </style>
 </head>
 <body data-v="menu">
@@ -469,7 +470,7 @@ function statBlock(p){
     [h.length?sum(h,'legsW')+'–'+sum(h,'legsL'):'–','Legs won–lost'],...(a.length?[[darts?Math.round(100*sum(a,'hits')/darts)+'%':'–','Clock hit rate']]:[])];
   const rows=h.map(e=>`<li><span>${new Date(e.ts).toLocaleDateString()} · ${e.mode==='atc'?'Clock':e.start} vs ${esc((e.vs||[]).join(', '))}</span><span class="${e.won?'w':'l'}">${e.won?'Won':'Lost'} ${e.legsW}–${e.legsL}</span></li>`).join('');
   return `<div class="pc"><h3>${esc(p.name)}</h3><div class="figs">${figs.map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
-    ${rows?`<ol>${rows}</ol>`:'<p class="note" style="color:#cfc4ab">No finished matches yet.</p>'}
+    ${rows?`<ol>${rows}</ol>`:'<p class="note" style="color:#b8b8b8">No finished matches yet.</p>'}
     <button type="button" class="del" data-del="${esc(p.id)}">Delete player</button></div>`;
 }
 function matchTable(){
@@ -574,11 +575,11 @@ function pt(r,a){a=a*Math.PI/180;return [(r*Math.cos(a)).toFixed(2),(r*Math.sin(
 function sector(r1,r2,a1,a2){return `M${pt(r2,a1)}A${r2} ${r2} 0 0 1 ${pt(r2,a2)}L${pt(r1,a2)}A${r1} ${r1} 0 0 0 ${pt(r1,a1)}Z`}
 function boardSVG(){
   const rings=[[17,99,1],[99,107,3],[107,162,1],[162,170,2]];
-  let h='<circle r="203" fill="#17140f"/>';
+  let h='<circle r="203" fill="#111111"/>';
   ORDER.forEach((s,i)=>{
     const c=-90+i*18,a1=c-9,a2=c+9,even=i%2===0;
     rings.forEach(([r1,r2,mu])=>{
-      const f=mu===1?(even?'#1b1815':'#efe3c4'):(even?'#d3262c':'#1e7b45');
+      const f=mu===1?(even?'#161616':'#efe3c4'):(even?'#d3262c':'#1e7b45');
       h+=`<path d="${sector(r1,r2,a1,a2)}" fill="${f}" data-s="${s}" data-m="${mu}"><title>${mu===3?'Treble ':mu===2?'Double ':''}${s}</title></path>`;
     });
     const [x,y]=pt(187,c);
@@ -613,7 +614,7 @@ function bullResult(){
 const mm=d=>d<8?'in the bullseye ('+Math.round(d)+' mm from the centre)':Math.round(d)+' mm from the centre';
 function renderBull(){
   const bo=m.bo,done=bo.pts.length>=bo.who.length;
-  $('marks').innerHTML=st.view==='bull'?bo.pts.map(t=>`<g pointer-events="none"><circle cx="${t.x}" cy="${t.y}" r="7" fill="${MC[t.p%6]}" stroke="#17140f" stroke-width="2.5"/><text x="${t.x}" y="${t.y-16}" style="fill:${MC[t.p%6]};paint-order:stroke;stroke:#17140f;stroke-width:4px">${esc(m.players[t.p].name.slice(0,12))}</text></g>`).join(''):'';
+  $('marks').innerHTML=st.view==='bull'?bo.pts.map(t=>`<g pointer-events="none"><circle cx="${t.x}" cy="${t.y}" r="7" fill="${MC[t.p%6]}" stroke="#111111" stroke-width="2.5"/><text x="${t.x}" y="${t.y-16}" style="fill:${MC[t.p%6]};paint-order:stroke;stroke:#111111;stroke-width:4px">${esc(m.players[t.p].name.slice(0,12))}</text></g>`).join(''):'';
   let h='<ol class="bl">'+bo.pts.map(t=>`<li><span class="dot" style="background:${MC[t.p%6]}"></span>${esc(m.players[t.p].name)}: ${mm(t.d)}</li>`).join('')+'</ol>';
   if(!done){
     const who=m.players[bo.who[bo.pts.length]].name;
@@ -754,7 +755,7 @@ plConnect();
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-1816';
+var APP_VERSION='2026-12-20-1821';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
