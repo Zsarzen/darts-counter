@@ -931,7 +931,7 @@ plConnect();
     for(var st2=1;st2<len*.5;st2++){var qx=px+sg*ux*st2,qy=py+sg*uy*st2,mx=0;
       for(var o=-1;o<=1;o++){var rx=Math.round(qx-uy*o),ry=Math.round(qy+ux*o);if(rx<0||ry<0||rx>=w||ry>=h)continue;var k2=ry*w+rx;if(rx<1||ry<1||rx>=w-1||ry>=h-1)continue;var v=(d[k2-w-1]+d[k2-w]+d[k2-w+1]+d[k2-1]+d[k2]+d[k2+1]+d[k2+w-1]+d[k2+w]+d[k2+w+1])/9;if(v>mx)mx=v}
       if(mx>35){ext=st2;gap=0}else if(++gap>0)break}
-    return {x:px+sg*ux*ext,y:py+sg*uy*ext,area:bestA};
+    return {x:px+sg*ux*ext,y:py+sg*uy*ext,ax:sg*ux,ay:sg*uy,area:bestA};
   }
 
   // Darts mode: watch the board, and each time it is still again, look for a new dart
@@ -955,13 +955,24 @@ plConnect();
     if(!r)return;
     ref=f;
     if(r.big){if(darts.length){darts=[];dHint('Darts taken out. Throw again.')}return}
-    var b=ap(Hi,r.x/DK,r.y/DK);darts.push({x:r.x/DK,y:r.y/DK,l:short(b[0],b[1]),v:score(b[0],b[1])[1]});if(darts.length>3)darts=darts.slice(-3);dHint();
+    var d={rx:r.x/DK,ry:r.y/DK,ax:r.ax,ay:r.ay};place(d);darts.push(d);if(darts.length>3)darts=darts.slice(-3);dHint();
+  }
+  // Tip correction learned from the darts you drag into place: how far past (or short of) the seen tip the dart really is, in mm
+  var TKEY='darts-tip-v1',tip=(function(){try{return JSON.parse(localStorage.getItem(TKEY))||{al:0,ac:0,n:0}}catch(e){return {al:0,ac:0,n:0}}})();
+  function frame(d){ // board point of the seen tip, plus the dart's direction on the board (towards the tip) and its sideways direction
+    var b=ap(Hi,d.rx,d.ry),q=ap(Hi,d.rx+d.ax*20,d.ry+d.ay*20),dx=q[0]-b[0],dy=q[1]-b[1],L=Math.hypot(dx,dy)||1;return {b:b,u:[dx/L,dy/L],v:[-dy/L,dx/L]}}
+  function setPt(d,bx,by){var q=ap(H,bx,by);d.x=q[0];d.y=q[1];var s=score(bx,by);d.l=short(bx,by);d.v=s[1]}
+  function place(d){var f=frame(d);setPt(d,f.b[0]+tip.al*f.u[0]+tip.ac*f.v[0],f.b[1]+tip.al*f.u[1]+tip.ac*f.v[1])}
+  function learn(d){var f=frame(d),b=ap(Hi,d.x,d.y),ex=b[0]-f.b[0],ey=b[1]-f.b[1],al=ex*f.u[0]+ey*f.u[1],ac=ex*f.v[0]+ey*f.v[1];
+    if(Math.hypot(al,ac)>40)return; // a big move is a different dart, not a correction
+    var k=Math.min(tip.n,9);tip={al:(tip.al*k+al)/(k+1),ac:(tip.ac*k+ac)/(k+1),n:tip.n+1};try{localStorage.setItem(TKEY,JSON.stringify(tip))}catch(e){}
+    darts.forEach(function(o){if(o!==d)place(o)});
   }
   function dHint(msg){
     if(mode!=='darts')return;
     if(msg){hint(msg);return}
     if(!darts.length){hint('Watching the board. <b>Throw a dart</b> and keep out of the picture until it shows up here.');return}
-    hint(darts.map(function(d,i){return (i+1)+': <b>'+d.l+'</b>'}).join(' &nbsp; ')+' &nbsp; = <b>'+darts.reduce(function(a,d){return a+d.v},0)+'</b>'+(darts.length>=3?'<br>Take the darts out to start again.':''));
+    hint(darts.map(function(d,i){return (i+1)+': <b>'+d.l+'</b>'}).join(' &nbsp; ')+' &nbsp; = <b>'+darts.reduce(function(a,d){return a+d.v},0)+'</b><br>'+(darts.length>=3?'Take the darts out to start again. ':'')+'Wrong? Drag the yellow mark onto the tip'+(tip.n?' (learned from '+tip.n+')':'')+'.');
   }
 
   /* Automatic calibration: find the board by its colours and fit the 4 dots so the
@@ -1067,7 +1078,8 @@ plConnect();
       ctx.font='700 '+Math.round(14*u)+'px Barlow,sans-serif';ctx.lineWidth=4*u;ctx.strokeStyle='#000';
       var ty=q[1]+(p[1]>.5?28:-28)*u;ctx.strokeText(LBL[i],q[0],ty);ctx.fillStyle='#ffd23f';ctx.fillText(LBL[i],q[0],ty)});
     if(mode==='adj'&&drag>=0)loupe(px(pts[drag]),u);
-    if(mode==='darts')darts.forEach(function(d,i){ctx.beginPath();ctx.arc(d.x,d.y,7*u,0,7);ctx.fillStyle='#ffd23f';ctx.fill();ctx.lineWidth=2.5*u;ctx.strokeStyle='#000';ctx.stroke();
+    if(mode==='darts'&&ddrag>=0&&darts[ddrag])loupe([darts[ddrag].x,darts[ddrag].y],u);
+    if(mode==='darts')darts.forEach(function(d,i){ctx.beginPath();ctx.arc(d.x,d.y,(ddrag===i?12:8)*u,0,7);ctx.lineWidth=4.5*u;ctx.strokeStyle='#000';ctx.stroke();ctx.lineWidth=2.5*u;ctx.strokeStyle='#ffd23f';ctx.stroke();ctx.beginPath();ctx.arc(d.x,d.y,1.6*u,0,7);ctx.fillStyle='#ffd23f';ctx.fill();
       ctx.font='700 '+Math.round(16*u)+'px Oswald,sans-serif';ctx.lineWidth=4*u;ctx.strokeText(d.l,d.x+14*u,d.y-14*u);ctx.fillStyle='#ffd23f';ctx.fillText(d.l,d.x+14*u,d.y-14*u)});
     if(mode==='test'&&test){var q=ap(H,test[0],test[1]);ctx.beginPath();ctx.arc(q[0],q[1],7*u,0,7);ctx.fillStyle='#ffd23f';ctx.fill();ctx.lineWidth=2.5*u;ctx.strokeStyle='#000';ctx.stroke()}
   }
@@ -1084,12 +1096,16 @@ plConnect();
   can.addEventListener('pointerdown',function(e){
     if(!H&&mode!=='adj')return;var p=evPt(e),r=can.getBoundingClientRect();
     if(mode==='test'){var b=ap(Hi,p[0]*can.width,p[1]*can.height),s=score(b[0],b[1]);test=b;hint('That dart scores <b>'+s[0]+(s[1]?' = '+s[1]:'')+'</b>');return}
+    if(mode==='darts'){var bi=-1,bdd=1e9;darts.forEach(function(d,i){var q=Math.hypot((d.x/can.width-p[0])*r.width,(d.y/can.height-p[1])*r.height);if(q<bdd){bdd=q;bi=i}});
+      if(bi<0||bdd>60)return;ddrag=bi;dOff=[darts[bi].x/can.width-p[0],darts[bi].y/can.height-p[1]];can.setPointerCapture(e.pointerId);e.preventDefault();return}
     var best=-1,bd=1e9;pts.forEach(function(q,i){var d=Math.hypot((q[0]-p[0])*r.width,(q[1]-p[1])*r.height);if(d<bd){bd=d;best=i}});
     if(bd>60)return;drag=best;dOff=[pts[best][0]-p[0],pts[best][1]-p[1]];can.setPointerCapture(e.pointerId);e.preventDefault();
   });
   can.addEventListener('touchstart',function(e){e.preventDefault()},{passive:false}); // no iPhone text selection or magnifier while dragging
-  can.addEventListener('pointermove',function(e){if(drag<0)return;var p=evPt(e);pts[drag]=[Math.min(1,Math.max(0,p[0]+dOff[0])),Math.min(1,Math.max(0,p[1]+dOff[1]))];solve()});
-  function up(){if(drag<0)return;drag=-1;store()}
+  var ddrag=-1;
+  can.addEventListener('pointermove',function(e){if(ddrag>=0){var p=evPt(e),d=darts[ddrag];if(!d)return;var x=(p[0]+dOff[0])*can.width,y=(p[1]+dOff[1])*can.height,b=ap(Hi,x,y);setPt(d,b[0],b[1]);dHint();return}
+    if(drag<0)return;var p=evPt(e);pts[drag]=[Math.min(1,Math.max(0,p[0]+dOff[0])),Math.min(1,Math.max(0,p[1]+dOff[1]))];solve()});
+  function up(){if(ddrag>=0){var d=darts[ddrag];ddrag=-1;if(d){learn(d);dHint()}return}if(drag<0)return;drag=-1;store()}
   can.addEventListener('pointerup',up);can.addEventListener('pointercancel',up);
 
   function hint(h){$('chint').innerHTML=h}
@@ -1159,7 +1175,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-2235';
+var APP_VERSION='2026-12-20-2250';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
