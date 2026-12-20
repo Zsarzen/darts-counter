@@ -364,6 +364,12 @@ html.vt-back::view-transition-old(root){box-shadow:-12px 0 32px #000c}
 #home{position:relative;overflow:hidden}
 #snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 #home .wrap{position:relative;z-index:0}
+/* Per-player save toggle */
+.pl input{flex:1;min-width:0}
+.pl .keep{display:inline-flex;align-items:center;gap:5px;padding:0 12px;border-radius:10px;border:2px solid #444;color:#9a9a9a;background:transparent;font:600 14px Barlow,sans-serif;min-width:92px;justify-content:center}
+.pl .keep.on{border-color:var(--green);background:#1e7b4533;color:#fff}
+.pl .keep:disabled{opacity:.35}
+.pl .rmx{width:44px;padding:0;font-size:18px;border-color:#444;color:#bbb}
 /* Typed score a little bigger */
 #disp{font-size:42px;min-height:62px}
 @media(max-width:820px){#disp{font-size:40px;min-height:58px}}
@@ -437,7 +443,6 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
       <label class="chk x01only"><input type="checkbox" id="fdbl">Double Out</label>
       <label class="chk atconly"><input type="checkbox" id="fatcb"> Bull finish</label>
       <label class="chk"><input type="checkbox" id="fbull"> Bull-off</label>
-      <label class="chk"><input type="checkbox" id="fsave"> Save players &amp; stats</label>
       <button type="submit" class="go">Start match</button>
     </form>
   </div>
@@ -494,7 +499,7 @@ const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 const NOPE=new Set([163,166,169,172,173,175,176,178,179]);
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const defForm=()=>({save:true,names:['',''],mode:'x01',start:501,dbl:true,atcBull:true,sets:1,legs:3,bull:true});
+const defForm=()=>({keep:[],names:['',''],mode:'x01',start:501,dbl:true,atcBull:true,sets:1,legs:3,bull:true});
 let st, kp='', err='';
 let m=null; // current match, kept in st.m
 
@@ -695,7 +700,7 @@ function startMatch(){
   const f=st.form;
   const players=f.names.map((nm,i)=>{
     const name=nm.trim()||'Player '+(i+1);let pid=null;
-    if(f.save&&nm.trim()){const ex=Object.values(PL).find(p=>String(p.name).toLowerCase()===name.toLowerCase());
+    if(keepOf(i)){const ex=savedBy(name);
       if(ex)pid=ex.id;else{pid=newId('p');plWrite({id:pid,name,hist:[]})}}
     return {name,legs:0,sets:0,pid};
   });
@@ -723,11 +728,18 @@ function boardSVG(){
   return h+'<circle class="hit" r="17" fill="#1e7b45" data-s="25" data-m="1"><title>Outer bull 25</title></circle><circle class="hit" r="8" fill="#d3262c" data-s="25" data-m="2"><title>Bullseye 50</title></circle><g id="marks"></g>';
 }
 
+// Per-player choice to save stats: on for players already saved, off for new names unless the user turns it on
+const savedBy=nm=>{const n=String(nm||'').trim().toLowerCase();return n?Object.values(PL).find(p=>String(p.name).toLowerCase()===n):null};
+function keepOf(i){const f=st.form,k=(f.keep||[])[i];return !!String(f.names[i]||'').trim()&&(k!=null?k:!!savedBy(f.names[i]))}
+function keepBtn(i){const b=document.querySelector(`[data-keep="${i}"]`);if(!b)return;const on=keepOf(i),has=!!String(st.form.names[i]||'').trim();
+  b.classList.toggle('on',on);b.disabled=!has;b.setAttribute('aria-pressed',on);b.innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>${on?'Saved':'Save'}`;
+  b.title=on?'Stats will be saved for this player':'Tap to save this player and their stats'}
 function renderMenu(){
   const f=st.form;
-  $('plist').innerHTML=f.names.map((nm,i)=>`<div class="pl"><input type="text" id="n${i}" data-i="${i}" maxlength="20" placeholder="Player ${i+1}" aria-label="Player ${i+1} name" value="${esc(nm)}">${f.names.length>1?`<button type="button" data-rm="${i}" aria-label="Remove player ${i+1}">Remove</button>`:''}</div>`).join('');
+  $('plist').innerHTML=f.names.map((nm,i)=>`<div class="pl"><input type="text" id="n${i}" data-i="${i}" maxlength="20" placeholder="Player ${i+1}" aria-label="Player ${i+1} name" value="${esc(nm)}"><button type="button" class="keep" data-keep="${i}" aria-pressed="false"></button>${f.names.length>1?`<button type="button" class="rmx" data-rm="${i}" aria-label="Remove player ${i+1}" title="Remove">✕</button>`:''}</div>`).join('');
+  f.names.forEach((_,i)=>keepBtn(i));
   $('addp').style.display=f.names.length<6?'':'none';
-  $('sc'+f.start).checked=true;$('gm'+f.mode).checked=true;$('fatcb').checked=f.atcBull;$('fsave').checked=f.save;renderSaved();$('mf').dataset.g=f.mode;
+  $('sc'+f.start).checked=true;$('gm'+f.mode).checked=true;$('fatcb').checked=f.atcBull;renderSaved();$('mf').dataset.g=f.mode;
   $('fsets').value=f.sets;$('flegs').value=f.legs;$('fdbl').checked=f.dbl;$('fbull').checked=f.bull;
   $('fdesc').textContent=fmtText(f.sets,f.legs);
   $('mtitle').textContent=f.mode==='atc'?'Around the Clock':f.start;
@@ -869,19 +881,21 @@ function start(d){
   $('home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goSetup(b.dataset.go)});
   $('cont').onclick=()=>slide(()=>{st.view=m.first===null?'bull':'play';save();render()});
   // menu form
-  $('plist').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined){st.form.names[+i]=e.target.value;save();renderSaved()}});
+  $('plist').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined){st.form.names[+i]=e.target.value;if(st.form.keep)st.form.keep[+i]=null;save();renderSaved();keepBtn(+i)}});
   $('saved').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b||!PL[b.dataset.add])return;const f=st.form,nm=PL[b.dataset.add].name;
-    const i=f.names.findIndex(x=>!x.trim());if(i>=0)f.names[i]=nm;else if(f.names.length<6)f.names.push(nm);else return;save();renderMenu()});
+    let i=f.names.findIndex(x=>!x.trim());if(i>=0)f.names[i]=nm;else if(f.names.length<6){f.names.push(nm);i=f.names.length-1}else return;(f.keep=f.keep||[])[i]=true;save();renderMenu()});
   $('tostats').onclick=()=>slide(()=>{st.view='stats';delArm=null;save();render()});
   $('slist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
     if(delArm===id){delArm=null;plDelete(id)}else delArm=id;renderStats()});
-  $('plist').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){st.form.names.splice(+b.dataset.rm,1);save();renderMenu()}});
+  $('plist').addEventListener('click',e=>{const f=st.form;f.keep=f.keep||[];
+    const k=e.target.closest('[data-keep]');if(k){const i=+k.dataset.keep;f.keep[i]=!keepOf(i);save();keepBtn(i);return}
+    const b=e.target.closest('[data-rm]');if(b){f.names.splice(+b.dataset.rm,1);f.keep.splice(+b.dataset.rm,1);save();renderMenu()}});
   $('addp').onclick=()=>{if(st.form.names.length<6){st.form.names.push('');save();renderMenu();$('n'+(st.form.names.length-1)).focus()}};
   $('mf').addEventListener('change',e=>{
     const f=st.form,t=e.target;
     if(t.name==='sc')f.start=+t.value;
     else if(t.id==='fsets')f.sets=+t.value;else if(t.id==='flegs')f.legs=+t.value;
-    else if(t.name==='gm'){f.mode=t.value;$('mf').dataset.g=f.mode}else if(t.id==='fatcb')f.atcBull=t.checked;else if(t.id==='fsave')f.save=t.checked;
+    else if(t.name==='gm'){f.mode=t.value;$('mf').dataset.g=f.mode}else if(t.id==='fatcb')f.atcBull=t.checked;
     else if(t.id==='fdbl')f.dbl=t.checked;else if(t.id==='fbull')f.bull=t.checked;
     $('fdesc').textContent=fmtText(f.sets,f.legs);save();
   });
@@ -1447,7 +1461,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-20-2250i';
+var APP_VERSION='2026-12-20-2258k';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
