@@ -440,7 +440,7 @@ function atcDart(s,mult){
   const p=cur(),q=seq(),idx=hitsOf(p)+m.pend.filter(d=>d.hit).length;
   const hit=mult>0&&s===q[idx];
   const l=mult===0?'Miss':mult===3?'T'+s:mult===2?(s===25?'Bull':'D'+s):String(s);
-  m.pend.push({l,hit,v:0});
+  m.pend.push({l,hit,v:0,sm:[s,mult]});
   if(idx+(hit?1:0)>=q.length||m.pend.length===3)atcCommit();else{save();render()}
 }
 function atcCommit(){
@@ -574,7 +574,7 @@ function dart(s,mult){
   const v=s*mult,dbl=mult===2;
   const l=mult===0?'Miss':mult===3?'T'+s:mult===2?(s===25?'Bull':'D'+s):String(s);
   const rb=rem(cur())-psum(),atD=m.dbl&&(rb===50||(rb>=2&&rb<=40&&rb%2===0));
-  m.pend.push({v,l,dbl,atD});
+  m.pend.push({v,l,dbl,atD,sm:[s,mult]});
   const left=rem(cur())-psum();
   if(left<=0||(m.dbl&&left===1)||m.pend.length===3)commit(psum(),m.pend);
   else{save();render()}
@@ -800,7 +800,17 @@ function start(d){
     if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('⌫');else if(e.key==='Enter'&&!e.target.closest('button'))enterTotal();
     else if(e.key==='z'||e.key==='u')undo();
   });
-  window.dartsGame={dart:(s,mu)=>dart(s,mu),pending:()=>st.view==='play'&&m&&m.won===null&&m.ask==null?m.pend.length:-1}; // used by camera scoring
+  // used by camera scoring: the camera's darts stay in the turn (so they can be fixed) until the darts are pulled out
+  const gOK=()=>st.view==='play'&&m&&m.won===null&&m.ask==null;
+  window.dartsGame={dart:(s,mu)=>dart(s,mu),pending:()=>gOK()?m.pend.length:-1,
+    turn:()=>gOK()?m.pend.map(d=>d.sm||null):null,
+    setTurn:list=>{if(!gOK())return;const keep=m.pend;m.pend=[];
+      for(const [s,mu] of list.slice(0,3)){const l=mu===0?'Miss':mu===3?'T'+s:mu===2?(s===25?'Bull':'D'+s):String(s);
+        if(atc()){const q=seq(),idx=hitsOf(cur())+m.pend.filter(d=>d.hit).length;m.pend.push({l,hit:mu>0&&s===q[idx],v:0,sm:[s,mu]})}
+        else{const rb=rem(cur())-psum();m.pend.push({v:s*mu,l,dbl:mu===2,atD:m.dbl&&(rb===50||(rb>=2&&rb<=40&&rb%2===0)),sm:[s,mu]})}}
+      save();render()},
+    endTurn:()=>{if(!gOK()||!m.pend.length)return;atc()?atcCommit():commit(psum(),m.pend)},
+    playing:()=>!!(m&&st.view==='play')};
   window.claude?.hot?.snapshot?.(()=>{st.m=m;return st});
   render();
 }
@@ -824,6 +834,22 @@ plConnect();
 #cam.mini .cstage{margin:0;flex:none;display:block}
 #camlive{border-color:transparent;padding:0 10px;margin-left:auto}
 #camlive.on{color:#000;background:var(--cream);border-color:var(--cream)}
+#livebar{display:flex;gap:8px;align-items:center;margin:0 0 10px}
+#livebar[hidden]{display:none}
+#livebar span{font:700 14px Oswald,sans-serif;color:#b8b8b8;text-transform:uppercase}
+#livebar button{flex:1;font:700 24px Oswald,sans-serif;min-height:52px;border-color:#333;background:#101010;color:var(--cream)}
+#livebar small{display:none}
+#fixp{position:fixed;inset:0;z-index:22;background:rgba(0,0,0,.7);display:flex;align-items:flex-start;justify-content:center;padding:calc(max(12px,env(safe-area-inset-top,0px)) + 8px) 10px 10px}
+#fixp[hidden]{display:none}
+#fixp>div{background:#101010;color:var(--cream);border:2px solid #333;border-radius:14px;padding:12px;width:min(460px,100%)}
+#fixp p{margin:0 0 8px;font-weight:600}
+#fixp .fseg{display:flex;gap:6px;margin-bottom:8px}
+#fixp .fseg button{flex:1;border-color:#444}
+#fixp .fseg button.on{background:var(--cream);color:#000;border-color:var(--cream)}
+#fixp .fgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#fixp .fgrid button{font:700 20px Oswald,sans-serif;border-color:#333;padding:0;min-height:46px}
+#fixp .fgrid button:nth-last-child(-n+2){grid-column:span 1}
+#fixp .fcan{width:100%;margin-top:8px;border-color:#444}
 #cam,#cam *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #cvid{pointer-events:none}
 #cam .ctop{display:flex;align-items:center;gap:10px}
@@ -969,10 +995,11 @@ plConnect();
     var r=findDart(ref,f,DW,DH,roi);
     if(!r)return;
     ref=f;
-    if(r.big){var had=darts.length;darts=[];if(live&&window.dartsGame){var g=0;while(window.dartsGame.pending()>0&&g++<3)window.dartsGame.dart(0,0)} // darts pulled out: the rest of the turn missed
+    if(r.big){var had=darts.length;darts=[];if(live&&window.dartsGame)window.dartsGame.endTurn(); // darts pulled out: the turn is over
       recheck();if(had&&!/moved/.test($('chint').textContent))dHint('Darts taken out. Throw again.');return}
     var d={rx:r.x/DK,ry:r.y/DK,ax:r.ax,ay:r.ay};place(d);darts.push(d);if(darts.length>3)darts=darts.slice(-3);dHint();
-    if(live&&window.dartsGame){var bb=ap(Hi,d.x,d.y),sm=toGame(bb[0],bb[1]);window.dartsGame.dart(sm[0],sm[1])}
+    if(live&&window.dartsGame){var bb=ap(Hi,d.x,d.y),sm=toGame(bb[0],bb[1]),tl=window.dartsGame.turn();if(tl&&tl.length<3&&tl.every(function(x){return x})){tl.push(sm);window.dartsGame.setTurn(tl)}}
+    liveBar();
   }
   // Tip correction learned from the darts you drag into place: how far past (or short of) the seen tip the dart really is, in mm
   var TKEY='darts-tip-v1',tip=(function(){try{return JSON.parse(localStorage.getItem(TKEY))||{al:0,ac:0,n:0}}catch(e){return {al:0,ac:0,n:0}}})();
@@ -1086,10 +1113,28 @@ plConnect();
   cb.type='button';cb.id='camlive';cb.title='Camera scoring';cb.setAttribute('aria-label','Camera scoring');
   cb.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   var mb=document.querySelector('#menub .wrap');if(mb)mb.appendChild(cb);
-  function setLive(on){live=on;cb.classList.toggle('on',on);$('cam').classList.toggle('mini',on);
+  function setLive(on){live=on;cb.classList.toggle('on',on);$('cam').classList.toggle('mini',on);liveBar();if(!on)fp.hidden=true;
     if(on){var bb=document.querySelector('#intog [data-in=board]');if(bb&&document.body.dataset.in!=='board')bb.click(); // show the turn's darts and the board for fixing
       if(!stream)open();else{setMode('darts');fit()}}else{watchStop();close()}}
   cb.onclick=function(){setLive(!live)};
+  // The turn's darts at the top of the score column: tap one to fix it with a number picker
+  var lb=document.createElement('div');lb.id='livebar';lb.hidden=true;
+  var sc=document.querySelector('section[aria-label=Scores]');if(sc)sc.insertBefore(lb,sc.firstChild);
+  var fp=document.createElement('div');fp.id='fixp';fp.hidden=true;document.body.appendChild(fp);
+  var fixI=-1,fixM=1;
+  function liveBar(){lb.hidden=!live;if(!live||!window.dartsGame)return;var t=window.dartsGame.turn()||[];
+    lb.innerHTML='<span>Camera</span>'+[0,1,2].map(function(i){var d=t[i];return '<button type="button" data-fx="'+i+'"'+(i>t.length?' disabled':'')+'>'+(d?(d[1]===0?'Miss':d[1]===3?'T'+d[0]:d[1]===2?(d[0]===25?'Bull':'D'+d[0]):d[0]):'–')+'</button>'}).join('')+'<small>tap to fix</small>'}
+  setInterval(function(){if(live)liveBar()},700);
+  lb.addEventListener('click',function(e){var b=e.target.closest('[data-fx]');if(!b||b.disabled)return;fixI=+b.dataset.fx;fixM=1;picker()});
+  function picker(){fp.hidden=false;var t=window.dartsGame&&window.dartsGame.turn()||[],c=t[fixI];
+    fp.innerHTML='<div><p>Dart '+(fixI+1)+(c?' was <b>'+lb.querySelectorAll('[data-fx]')[fixI].textContent+'</b>':'')+'</p><div class="fseg">'+[['Single',1],['Double',2],['Treble',3]].map(function(x){return '<button type="button" data-fm="'+x[1]+'"'+(fixM===x[1]?' class="on"':'')+'>'+x[0]+'</button>'}).join('')+'</div>'+
+      '<div class="fgrid">'+Array.from({length:20},function(_,i){return '<button type="button" data-fv="'+(i+1)+'">'+(i+1)+'</button>'}).join('')+'<button type="button" data-fv="25"'+(fixM===3?' disabled':'')+'>'+(fixM===2?'Bull':'25')+'</button><button type="button" data-fv="0">Miss</button></div>'+
+      '<button type="button" data-fc="1" class="fcan">Cancel</button></div>'}
+  fp.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||b.disabled)return;
+    if(b.dataset.fm){fixM=+b.dataset.fm;picker();return}
+    if(b.dataset.fc){fp.hidden=true;return}
+    if(b.dataset.fv!=null){var v=+b.dataset.fv,t=(window.dartsGame&&window.dartsGame.turn()||[]).slice();if(t.some(function(x){return !x}))t=t.filter(Boolean);
+      t[fixI]=v===0?[0,0]:[v,v===25?Math.min(fixM,2):fixM];t=t.filter(Boolean);window.dartsGame.setTurn(t);fp.hidden=true;liveBar()}});
   new MutationObserver(function(){if(live&&document.body.dataset.v!=='play')setLive(false)}).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   $('cbox').addEventListener('click',function(){if(live&&$('cam').classList.contains('mini')){$('cam').classList.remove('mini');setTimeout(fit,0)}});
 
@@ -1211,7 +1256,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-2335';
+var APP_VERSION='2026-12-20-2350';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
