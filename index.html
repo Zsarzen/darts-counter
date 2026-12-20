@@ -813,7 +813,7 @@ plConnect();
   <div class="cstage"><div class="cbox" id="cbox"><video id="cvid" playsinline muted autoplay></video><canvas id="ccan"></canvas></div><p id="cmsg"></p></div>
   <p class="chint" id="chint"></p>
   <div class="czoom" id="czoom"><span>Zoom</span><button type="button" data-z="-1" aria-label="Zoom out">−</button><input type="range" id="czr" min="1" max="4" step="0.1" value="1" aria-label="Zoom"><button type="button" data-z="1" aria-label="Zoom in">+</button><b id="czv">1.0×</b></div>
-  <div class="cbtns"><div class="seg2" id="cmode"><button type="button" data-cm="adj" class="on">Adjust</button><button type="button" data-cm="test">Test</button><button type="button" data-cm="darts">Darts</button></div><button type="button" id="creset">Reset dots</button></div>
+  <div class="cbtns"><div class="seg2" id="cmode"><button type="button" data-cm="adj" class="on">Adjust</button><button type="button" data-cm="test">Test</button><button type="button" data-cm="darts">Darts</button></div><button type="button" id="creset">Find board</button></div>
 </div>
 <style>
 #cam{position:fixed;inset:0;z-index:25;background:#000;color:var(--cream);display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
@@ -960,6 +960,54 @@ plConnect();
     hint(darts.map(function(d,i){return (i+1)+': <b>'+d.l+'</b>'}).join(' &nbsp; ')+' &nbsp; = <b>'+darts.reduce(function(a,d){return a+d.v},0)+'</b>'+(darts.length>=3?'<br>Take the darts out to start again.':''));
   }
 
+  /* Automatic calibration: find the board by its colours and fit the 4 dots so the
+     red/green rings, black/cream segments and bull all line up. Works on frames from the camera. */
+  var TPL=(function(){var X=[],Y=[],K=[];function add(r,a,k){X.push(r*Math.cos(a));Y.push(r*Math.sin(a));K.push(k)}
+    ORDER.forEach(function(s,i){var ev=i%2===0,col=ev?1:2,sg=ev?4:3,c=-90+i*18;
+      [-6,-3,0,3,6].forEach(function(da){var a=(c+da)*Math.PI/180;
+        [163.5,166,168.5,100.5,103,105.5].forEach(function(r){add(r,a,col)});
+        [25,40,55,70,85,96,110,125,140,155,159.5].forEach(function(r){add(r,a,sg)});
+        add(173,a,4);add(178,a,4)})});
+    for(var a=0;a<360;a+=20)add(12,a*Math.PI/180,2);
+    return {x:X,y:Y,k:K,n:K.length}})();
+  function feats(W,Hh){ // per pixel: how red / green / cream / black it looks (-1..1)
+    pc.width=W;pc.height=Hh;pctx.drawImage(vid,0,0,W,Hh);var d=pctx.getImageData(0,0,W,Hh).data,n=W*Hh,c=[new Float32Array(n),new Float32Array(n),new Float32Array(n)];
+    for(var k=0;k<3;k++){var src=new Float32Array(n),t=new Float32Array(n),o=c[k],i,x,y;for(i=0;i<n;i++)src[i]=d[i*4+k];
+      for(y=0;y<Hh;y++)for(x=0;x<W;x++){i=y*W+x;t[i]=(src[i]+(x>0?src[i-1]:src[i])+(x<W-1?src[i+1]:src[i]))/3}
+      for(y=0;y<Hh;y++)for(x=0;x<W;x++){i=y*W+x;o[i]=(t[i]+(y>0?t[i-W]:t[i])+(y<Hh-1?t[i+W]:t[i]))/3}}
+    var F=[null,new Float32Array(n),new Float32Array(n),new Float32Array(n),new Float32Array(n)],cl=function(v){return v<-1?-1:v>1?1:v};
+    for(var i=0;i<n;i++){var R=c[0][i],G=c[1][i],B=c[2][i],mx=Math.max(R,G,B),mn=Math.min(R,G,B);
+      F[1][i]=cl((R-Math.max(G,B))/60);F[2][i]=cl((G-Math.max(R,B))/40);F[3][i]=cl((mn-100)/60)-Math.min(1,Math.max(0,(mx-mn-40)/40));F[4][i]=cl((90-mx)/50)}
+    return {F:F,w:W,h:Hh,rgb:c};
+  }
+  function tplScore(f,h){var s=0;for(var j=0;j<TPL.n;j++){var x=TPL.x[j],y=TPL.y[j],z=h[6]*x+h[7]*y+h[8],px=Math.round((h[0]*x+h[1]*y+h[2])/z),py=Math.round((h[3]*x+h[4]*y+h[5])/z);
+    if(px<0||py<0||px>=f.w||py>=f.h)s-=1;else s+=f.F[TPL.k[j]][py*f.w+px]}return s}
+  function autoCal(){
+    var big=Math.max(can.width,can.height),k1=504/big,k2=Math.min(1,1008/big),W1=Math.round(can.width*k1),H1=Math.round(can.height*k1);
+    var f=feats(W1,H1),c=f.rgb,P=[],i;
+    for(i=0;i<W1*H1;i++){var R=c[0][i],G=c[1][i],B=c[2][i];if((R>G+50&&R>B+40)||(G>R+30&&G>B+10))P.push(i%W1,(i/W1)|0)}
+    if(P.length<400)return false;
+    var mx,my,sxx,syy,sxy,keep=P;
+    for(var it=0;it<3;it++){var m=keep.length/2;mx=0;my=0;for(i=0;i<keep.length;i+=2){mx+=keep[i];my+=keep[i+1]}mx/=m;my/=m;
+      sxx=syy=sxy=0;for(i=0;i<keep.length;i+=2){var dx=keep[i]-mx,dy=keep[i+1]-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy}sxx/=m;syy/=m;sxy/=m;
+      if(it===2)break;var det=sxx*syy-sxy*sxy,nk=[];
+      for(i=0;i<keep.length;i+=2){var dx=keep[i]-mx,dy=keep[i+1]-my;if((syy*dx*dx-2*sxy*dx*dy+sxx*dy*dy)/det<6)nk.push(keep[i],keep[i+1])}keep=nk}
+    // square root of the spread gives the ellipse; ring pixels sit at an average r^2 of about 21070 mm^2
+    var tr=sxx+syy,dt=Math.sqrt(Math.max(0,sxx*syy-sxy*sxy)),sq=Math.sqrt(tr+2*dt),g=1/Math.sqrt(10533);
+    var L=[(sxx+dt)/sq*g,sxy/sq*g,sxy/sq*g,(syy+dt)/sq*g],best=-1e9,th0=0,res={};
+    for(var th=0;th<360;th+=2){var t=th*Math.PI/180,co=Math.cos(t),si=Math.sin(t),h=[L[0]*co+L[1]*si,-L[0]*si+L[1]*co,mx,L[2]*co+L[3]*si,-L[2]*si+L[3]*co,my,0,0,1],s=tplScore(f,h);res[th]=h;if(s>best){best=s;th0=th}}
+    var hb=null,ub=-2;for(var q=0;q<10;q++){var h=res[(th0+q*36)%360],u=h[4]/Math.hypot(h[1],h[4]);if(u>ub){ub=u;hb=h}} // pick the turn with 20 at the top
+    var D=[0,1,2,3].map(function(j){var b=bp(j);return ap(hb,b[0],b[1])});
+    function climb(f,step,stop){var cur=tplScore(f,homog([0,1,2,3].map(bp),D)),mv=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
+      for(;step>=stop;step/=2){var imp=true;while(imp){imp=false;for(var j=0;j<4;j++)for(var q=0;q<8;q++){var E=D.map(function(p){return p.slice()});E[j][0]+=mv[q][0]*step;E[j][1]+=mv[q][1]*step;var h=homog([0,1,2,3].map(bp),E);if(!h)continue;var v=tplScore(f,h);if(v>cur){cur=v;D=E;imp=true}}}}
+      return cur}
+    climb(f,16,1);
+    if(k2>k1){var r=k2/k1;D=D.map(function(p){return [p[0]*r,p[1]*r]});f=feats(Math.round(can.width*k2),Math.round(can.height*k2));}
+    var fin=climb(f,2,.5);
+    pts=D.map(function(p){return [p[0]/f.w,p[1]/f.h]});solve();store();
+    return fin/TPL.n;
+  }
+
   function draw(){
     raf=requestAnimationFrame(draw);
     var W=can.width,Ht=can.height;if(!W)return;
@@ -1002,7 +1050,7 @@ plConnect();
   can.addEventListener('pointerup',up);can.addEventListener('pointercancel',up);
 
   function hint(h){$('chint').innerHTML=h}
-  function setMode(m){mode=m;test=null;$('creset').textContent=m==='darts'?'Clear darts':'Reset dots';if(m==='darts')watchStart();else watchStop();document.querySelectorAll('#cmode [data-cm]').forEach(function(b){b.classList.toggle('on',b.dataset.cm===m)});
+  function setMode(m){mode=m;test=null;$('creset').textContent=m==='darts'?'Clear darts':'Find board';if(m==='darts')watchStart();else watchStop();document.querySelectorAll('#cmode [data-cm]').forEach(function(b){b.classList.toggle('on',b.dataset.cm===m)});
     if(m!=='darts')hint(m==='adj'?'Drag each yellow dot onto the <b>outer edge of the double ring</b>, where the two numbers meet. The white lines should then sit on the wires.':'Tap anywhere on the board to see what a dart there would score.')}
 
   // Zoom: the camera's own zoom where the browser allows it, otherwise the picture is enlarged on screen
@@ -1014,6 +1062,13 @@ plConnect();
   }
   $('czr').addEventListener('input',function(){setZoom(+this.value)});
   $('czoom').addEventListener('click',function(e){var b=e.target.closest('[data-z]');if(b)setZoom(zoom+(+b.dataset.z)*.5)});
+
+  function findBoard(){
+    hint('Looking for the board…');
+    setTimeout(function(){var q=0;try{q=autoCal()}catch(e){q=false}
+      if(q===false){hint('I couldn\'t find the board. Make sure the whole board is in the picture, then tap <b>Find board</b> again, or drag the dots yourself.');return}
+      hint(q>.45?'<b>Board found.</b> Check that the white lines sit on the wires. If a dot is off, drag it.':'Not sure I found it. Check the white lines, then drag the dots or tap <b>Find board</b> again.')},60);
+  }
 
   function open(){
     $('cam').hidden=false;setMode('adj');$('cmsg').textContent='Starting camera…';
@@ -1028,12 +1083,13 @@ plConnect();
     var c=load();pts=c?c.pts:defPts();zoom=hw?(track.getSettings().zoom||hw.min):1;
     if(c&&c.zoom&&!!c.hw===!!hw){zoom=c.zoom;if(hw)track.applyConstraints({advanced:[{zoom:zoom}]}).catch(function(){})} // saved dots belong to the saved zoom
     solve();showZoom();
+    if(!c)setTimeout(findBoard,1200);
     cancelAnimationFrame(raf);draw();
   });
   function close(){$('cam').hidden=true;watchStop();cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(function(t){t.stop()});stream=null;track=null;vid.srcObject=null}
 
   $('camx').onclick=close;
-  $('creset').onclick=function(){if(!can.width)return;if(mode==='darts'){watchStart();return}pts=defPts();solve();store();setMode('adj')};
+  $('creset').onclick=function(){if(!can.width)return;if(mode==='darts'){watchStart();return}setMode('adj');findBoard()};
   $('cmode').addEventListener('click',function(e){var b=e.target.closest('[data-cm]');if(b&&H)setMode(b.dataset.cm)});
   var ob=$('tocam');if(ob)ob.onclick=open;
   document.addEventListener('visibilitychange',function(){if(document.hidden&&stream)close()});
@@ -1047,7 +1103,7 @@ plConnect();
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-2035';
+var APP_VERSION='2026-12-20-2110';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
