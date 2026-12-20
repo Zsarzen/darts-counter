@@ -823,7 +823,7 @@ plConnect();
 #cam .ctop{display:flex;align-items:center;gap:10px}
 #cam .ctop h2{margin:0}
 #camx{border-color:transparent;padding:0 8px}
-#cam .cstage{flex:1;min-height:0;display:grid;place-items:center;position:relative;margin:8px 0}
+#cam .cstage{flex:1;min-height:0;overflow:hidden;display:grid;place-items:center;position:relative;margin:8px 0}
 #cam .cbox{position:relative;display:inline-block;max-width:100%;max-height:100%;line-height:0;overflow:hidden}
 #cvid,#ccan{transform-origin:50% 50%}
 .czoom{display:flex;align-items:center;gap:10px;margin:0 0 10px}
@@ -831,7 +831,7 @@ plConnect();
 .czoom input{flex:1;accent-color:var(--cream)}
 .czoom button{min-width:44px;padding:0;font-size:22px}
 .czoom b{width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
-#cvid{display:block;max-width:100%;max-height:calc(100dvh - 290px);background:#101010}
+#cvid{display:block;object-fit:fill;background:#101010}
 #ccan{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #cmsg{position:absolute;margin:0;inset:auto 0 50% 0;text-align:center;line-height:1.4;padding:0 16px}
 #cmsg:empty{display:none}
@@ -1016,7 +1016,8 @@ plConnect();
     function climb(f,step,stop){var cur=tplScore(f,homog([0,1,2,3].map(bp),D)),mv=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
       for(;step>=stop;step/=2){var imp=true;while(imp){imp=false;for(var j=0;j<4;j++)for(var q=0;q<8;q++){var E=D.map(function(p){return p.slice()});E[j][0]+=mv[q][0]*step;E[j][1]+=mv[q][1]*step;var h=homog([0,1,2,3].map(bp),E);if(!h)continue;var v=tplScore(f,h);if(v>cur){cur=v;D=E;imp=true}}}}
       return cur}
-    climb(f,16,1);
+    var cA=climb(f,16,1),DA=D;
+    if(pts){D=pts.map(function(p){return [p[0]*f.w,p[1]*f.h]});var cU=climb(f,4,1);if(cA>cU)D=DA} // also try from the dots as they are now
     if(k2>k1){var r=k2/k1;D=D.map(function(p){return [p[0]*r,p[1]*r]});f=feats(Math.round(can.width*k2),Math.round(can.height*k2));}
     var fin=climb(f,2,.5);
     pts=D.map(function(p){return [p[0]/f.w,p[1]/f.h]});solve();store();
@@ -1094,8 +1095,17 @@ plConnect();
       var r=$('czr');r.min=hw?hw.min:1;r.max=hw?hw.max:4;vid.srcObject=s;return vid.play();
     }).catch(function(e){$('cmsg').textContent=e&&e.name==='NotAllowedError'?'Camera access was blocked. Allow the camera for this page in your phone\'s settings, then try again.':'The camera could not start.'});
   }
+  // Size the picture ourselves so the video and the line drawing always match exactly
+  function fit(){var st=$('cbox').parentNode,aw=st.clientWidth,ah=st.clientHeight;if(!can.width||!aw||!ah)return;
+    var s=Math.min(aw/can.width,ah/can.height),w=Math.floor(can.width*s)+'px',h=Math.floor(can.height*s)+'px';
+    vid.style.width=can.style.width=w;vid.style.height=can.style.height=h}
+  addEventListener('resize',function(){if(!$('cam').hidden)fit()});
+  vid.addEventListener('resize',function(){ // iPhones can change the picture size after it starts
+    if(!vid.videoWidth||(vid.videoWidth===can.width&&vid.videoHeight===can.height))return;
+    can.width=vid.videoWidth;can.height=vid.videoHeight;if(pts)solve();fit();if(mode==='darts')watchStart();
+  });
   vid.addEventListener('loadedmetadata',function(){
-    can.width=vid.videoWidth;can.height=vid.videoHeight;$('cmsg').textContent='';
+    can.width=vid.videoWidth;can.height=vid.videoHeight;$('cmsg').textContent='';fit();
     var c=load();pts=c?c.pts:defPts();zoom=hw?(track.getSettings().zoom||hw.min):1;
     if(c&&c.zoom&&!!c.hw===!!hw){zoom=c.zoom;if(hw)track.applyConstraints({advanced:[{zoom:zoom}]}).catch(function(){})} // saved dots belong to the saved zoom
     solve();showZoom();
@@ -1119,7 +1129,7 @@ plConnect();
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-2150';
+var APP_VERSION='2026-12-20-2200';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
