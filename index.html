@@ -317,6 +317,7 @@ body[data-v=home] #game,body[data-v=home] #logband,body[data-v=home] #menub,body
 #hboard path,#hboard circle{stroke:#333;stroke-width:.6}
 .hhero h1{font:700 56px/0.9 Oswald,sans-serif;margin:0;letter-spacing:.02em;text-transform:uppercase}
 .hhero p{margin:2px 0 0;font:600 15px Barlow,sans-serif;letter-spacing:.35em;text-transform:uppercase;color:#8a8a8a}
+.hhero p.by{margin:8px 0 0;font:italic 500 13px Barlow,sans-serif;letter-spacing:.04em;text-transform:none;color:#6f6f6f}
 .hlab{font:600 13px Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8a8a8a;margin:10px 0 -2px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .tile{position:relative;display:grid;align-content:end;justify-items:start;gap:2px;text-align:left;min-height:92px;padding:16px 18px;border-radius:18px;border:1px solid #262626;background:#101010;color:var(--cream);font:inherit;transition:transform .12s,background .12s}
@@ -400,7 +401,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
 });
 </script>
 <section id="home" class="band"><canvas id="snow" aria-hidden="true"></canvas><div class="wrap">
-  <div class="hhero"><svg id="hboard" viewBox="-205 -205 410 410" aria-hidden="true"></svg><div><h1>Darts</h1><p>Counter</p></div></div>
+  <div class="hhero"><svg id="hboard" viewBox="-205 -205 410 410" aria-hidden="true"></svg><div><h1>Darts</h1><p>Counter</p><p class="by">by Arzén</p></div></div>
   <button type="button" id="cont" class="tile ctile"><small>Continue</small><b id="ctitle"></b><span id="cline"></span><i class="arr" aria-hidden="true">›</i></button>
   <h2 class="hlab">Play</h2>
   <div class="tiles">
@@ -1441,7 +1442,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-20-2239o';
+var APP_VERSION='2026-12-20-2241b';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
