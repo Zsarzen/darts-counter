@@ -625,7 +625,7 @@ function matchTable(){
 let delArm=null;
 function renderStats(){
   const list=Object.values(PL).sort((a,b)=>(b.hist?.[0]?.ts||0)-(a.hist?.[0]?.ts||0));
-  $('slist').innerHTML=list.length?list.map(statBlock).join(''):'<div class="empty">No saved players yet. Tick “Save players &amp; stats” in the menu and play a match: each named player is saved, and their stats appear here when the match ends.</div>';
+  $('slist').innerHTML=list.length?list.map(statBlock).join(''):'<div class="empty">No saved players yet. When you set up a match, tap <b>Save</b> next to a player’s name: they appear here, and their stats are added after each match.</div>';
   if(delArm){const b=document.querySelector(`[data-del="${CSS.escape(delArm)}"]`);if(b){b.classList.add('sure');b.textContent='Tap again to delete'}}
 }
 function save(){st.m=m;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
@@ -881,14 +881,21 @@ function start(d){
   $('home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goSetup(b.dataset.go)});
   $('cont').onclick=()=>slide(()=>{st.view=m.first===null?'bull':'play';save();render()});
   // menu form
-  $('plist').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined){st.form.names[+i]=e.target.value;if(st.form.keep)st.form.keep[+i]=null;save();renderSaved();keepBtn(+i)}});
+  $('plist').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined){const f=st.form,nm=e.target.value.trim(),id=(f.made||{})[+i],mp=id&&PL[id];f.names[+i]=e.target.value;
+      if(mp&&!(mp.hist||[]).length){if(nm&&!savedBy(nm))plWrite({...mp,name:nm});else{plDelete(id);delete f.made[+i];if(f.keep)f.keep[+i]=nm?null:null}}   // follow the name while typing
+      else if(f.keep)f.keep[+i]=null;
+      save();renderSaved();keepBtn(+i)}});
   $('saved').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b||!PL[b.dataset.add])return;const f=st.form,nm=PL[b.dataset.add].name;
     let i=f.names.findIndex(x=>!x.trim());if(i>=0)f.names[i]=nm;else if(f.names.length<6){f.names.push(nm);i=f.names.length-1}else return;(f.keep=f.keep||[])[i]=true;save();renderMenu()});
   $('tostats').onclick=()=>slide(()=>{st.view='stats';delArm=null;save();render()});
   $('slist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
     if(delArm===id){delArm=null;plDelete(id)}else delArm=id;renderStats()});
   $('plist').addEventListener('click',e=>{const f=st.form;f.keep=f.keep||[];
-    const k=e.target.closest('[data-keep]');if(k){const i=+k.dataset.keep;f.keep[i]=!keepOf(i);save();keepBtn(i);return}
+    const k=e.target.closest('[data-keep]');if(k){const i=+k.dataset.keep,on=!keepOf(i),nm=String(f.names[i]||'').trim();f.keep[i]=on;f.made=f.made||{};
+      const ex=savedBy(nm);
+      if(on&&!ex){const id=newId('p');plWrite({id,name:nm,hist:[]});f.made[i]=id}           // saved straight away, so Stats lists them
+      else if(!on&&ex&&!(ex.hist||[]).length){plDelete(ex.id);delete f.made[i]}             // never played: un-save completely
+      save();keepBtn(i);renderSaved();return}
     const b=e.target.closest('[data-rm]');if(b){f.names.splice(+b.dataset.rm,1);f.keep.splice(+b.dataset.rm,1);save();renderMenu()}});
   $('addp').onclick=()=>{if(st.form.names.length<6){st.form.names.push('');save();renderMenu();$('n'+(st.form.names.length-1)).focus()}};
   $('mf').addEventListener('change',e=>{
@@ -1461,7 +1468,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-20-2258k';
+var APP_VERSION='2026-12-20-2258s';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
