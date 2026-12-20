@@ -746,5 +746,30 @@ plConnect();
 }
 
 </script>
+<div id="upd" hidden><button type="button" id="updb">Update available · tap to refresh</button></div>
+<style>
+#upd{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;pointer-events:none}
+#upd[hidden]{display:none}
+#updb{pointer-events:auto;background:var(--cream);color:#000;border-color:var(--cream);box-shadow:0 4px 16px #0008;width:min(420px,100%)}
+</style>
+<script>
+/* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
+var APP_VERSION='2026-12-20-1816';
+(function(){
+  if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
+  var busy=false,last=0;
+  function check(){
+    if(busy||Date.now()-last<30000)return;busy=true;last=Date.now();
+    fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+      var m=t.match(/APP_VERSION='([^']+)'/);
+      if(m&&m[1]!==APP_VERSION){var u=document.getElementById('upd');u.hidden=false;u.dataset.v=m[1]}
+    }).catch(function(){}).then(function(){busy=false});
+  }
+  document.getElementById('updb').addEventListener('click',function(){location.replace(location.pathname+'?v='+encodeURIComponent(document.getElementById('upd').dataset.v||Date.now()))});
+  setTimeout(check,1500);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')check()});
+  addEventListener('pageshow',function(e){if(e.persisted)check()});
+})();
+</script>
 </body>
 </html>
