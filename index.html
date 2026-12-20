@@ -383,6 +383,26 @@ body[data-g=tgt] #tgk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
 .card .co.tgc b{background:var(--red)!important;font-size:30px!important;padding:4px 14px!important;letter-spacing:.02em}
 .rlab{display:grid;gap:4px;font-weight:600}
 .tgtile b{color:#fff}
+/* Settings */
+body:not([data-v=settings]) #settings{display:none}
+body[data-v=settings] #game,body[data-v=settings] #logband,body[data-v=settings] #menub,body[data-v=settings] #menu,body[data-v=settings] #stats{display:none}
+#settings{background:#000;color:var(--cream);min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#settings .wrap{max-width:560px;display:grid;gap:10px}
+#sback{flex:none;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;margin-left:-8px;color:var(--cream);background:transparent}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-radius:16px;background:#101010;border:1px solid #262626;cursor:pointer}
+.srow>div:first-child{display:grid;gap:3px;min-width:0}
+.srow b{font:600 17px Barlow,sans-serif}
+.srow small{color:#8a8a8a;font-size:13px;line-height:1.35}
+.sw{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:32px;border-radius:16px;background:#333;position:relative;cursor:pointer;transition:background .2s;margin:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px #0008}
+.sw:checked{background:var(--green)}
+.sw:checked::after{transform:translateX(20px)}
+.sseg{display:flex;flex:none;border:2px solid #333;border-radius:10px;overflow:hidden}
+.sseg button{border:0;border-radius:0;min-height:38px;padding:0 12px;font-size:14px;color:#bbb;background:transparent}
+.sseg button.on{background:#fff;color:#000}
+.sdel{flex:none;border-color:#7a1c1f;color:#ff8a8e;min-height:40px}
+.sdel.sure{background:var(--red);border-color:var(--red);color:#fff}
+.sver{text-align:center;color:#555;font-size:12px;margin:14px 0 0}
 /* Typed score a little bigger */
 #disp{font-size:42px;min-height:62px}
 @media(max-width:820px){#disp{font-size:40px;min-height:58px}}
@@ -437,8 +457,22 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
   <h2 class="hlab">You</h2>
   <div class="tiles">
     <button type="button" class="tile wide" id="tostats"><b>Stats</b><span id="hstat">Players &amp; their last 10 matches</span><i class="arr" aria-hidden="true">›</i></button>
+    <button type="button" class="tile wide" id="toset"><b>Settings</b><span>Snow, keypad or board, screen on</span><i class="arr" aria-hidden="true">›</i></button>
     <button type="button" class="tile wide" id="tocam"><b>Camera</b><span>Set up auto-scoring</span><i class="arr" aria-hidden="true">›</i></button>
   </div>
+</div></section>
+
+<section id="settings" class="band"><div class="wrap">
+  <div class="mtop"><button id="sback" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1>Settings</h1></div>
+  <h2 class="hlab">Match</h2>
+  <div class="srow"><div><b>Start with</b><small>How you enter scores when a match begins</small></div><div class="sseg" id="sinp"><button type="button" data-v="kp">Keypad</button><button type="button" data-v="board">Board</button></div></div>
+  <label class="srow"><div><b>Ask darts at a double</b><small>After a typed checkout turn. Turn off for quicker play; checkouts then count as 1 dart.</small></div><input type="checkbox" class="sw" id="sask"></label>
+  <label class="srow"><div><b>Keep screen on</b><small>Stops the phone from locking during a match</small></div><input type="checkbox" class="sw" id="sawake"></label>
+  <h2 class="hlab">Look</h2>
+  <label class="srow"><div><b>Falling snow</b><small>On the home screen</small></div><input type="checkbox" class="sw" id="ssnow"></label>
+  <h2 class="hlab">Data</h2>
+  <div class="srow"><div><b>Saved players</b><small id="scount"></small></div><button type="button" id="sdel" class="sdel">Delete all</button></div>
+  <p class="sver" id="sver"></p>
 </div></section>
 
 <section id="menu" class="band"><div class="wrap">
@@ -518,6 +552,11 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const defForm=()=>({rounds:10,keep:[],names:['',''],mode:'x01',start:501,dbl:true,atcBull:true,sets:1,legs:3,bull:true});
 let st, kp='', err='';
 let m=null; // current match, kept in st.m
+// App settings (this device)
+const SKEY='darts-settings-v1',SDEF={snow:true,inp:'kp',ask:true,awake:true};
+let CFG;try{CFG={...SDEF,...JSON.parse(localStorage.getItem(SKEY)||'{}')}}catch(e){CFG={...SDEF}}
+window.dartsSettings=CFG;
+function setSave(){try{localStorage.setItem(SKEY,JSON.stringify(CFG))}catch(e){}}
 
 const n=()=>m.players.length;
 const starter=()=>(m.first+m.played)%n();
@@ -583,7 +622,7 @@ const NUMS=[20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1];
 const SETS=[...NUMS.map(s=>({l:'T'+s,v:3*s})),{l:'25',v:25},...NUMS.map(s=>({l:String(s),v:s})),...OUTS];
 function checkout(r,k){
   if(r<=0||r>170||k<1)return '';
-  const outs=m.dbl?OUTS:SETS;
+  const outs=m.dbl?OUTS:CFG;
   for(const o of outs)if(o.v===r)return o.l;
   if(k>1)for(const a of SETS)for(const o of outs)if(a.v+o.v===r)return a.l+', '+o.l;
   if(k>2)for(const a of SETS)for(const b of SETS)for(const o of outs)if(a.v+b.v+o.v===r)return a.l+', '+b.l+', '+o.l;
@@ -683,7 +722,7 @@ function commit(pts,darts){
   const p=cur(),left=rem(p)-pts;
   const bust=left<0||(m.dbl&&left===1)||(left===0&&m.dbl&&darts&&!darts.at(-1).dbl);
   const r0=rem(p),t={p,pts,d:darts?darts.map(x=>x.l):null,bust};
-  if(m.dbl){if(darts)t.dd=darts.filter(x=>x.atD).length;else if((!bust&&left===0)||(r0<=50&&checkout(r0,3)&&canDbl(Math.max(r0-pts,0),r0)))m.ask=m.turns.length}
+  if(m.dbl){if(darts)t.dd=darts.filter(x=>x.atD).length;else if(!CFG.ask)t.dd=(!bust&&left===0)?1:0;else if((!bust&&left===0)||(r0<=50&&checkout(r0,3)&&canDbl(Math.max(r0-pts,0),r0)))m.ask=m.turns.length}
   if(!bust&&left===0){
     t.prev={legs:m.players.map(x=>x.legs),sets:m.players.map(x=>x.sets)};
     m.won=p;const w=m.players[p];w.legs++;
@@ -752,7 +791,7 @@ function startMatch(){
     return {name,legs:0,sets:0,pid};
   });
   m={id:newId('m'),past:[],mode:f.mode,rounds:f.rounds||10,tgts:[],bull:f.mode==='atc'&&f.atcBull,start:f.start,dbl:f.dbl,sets:f.sets,legs:f.legs,players,first:f.bull&&players.length>1?null:0,bo:{who:players.map((_,i)=>i),pts:[]},played:0,setNo:1,legNo:1,turns:[],pend:[],won:null,champ:null};
-  kp='';err='';
+  kp='';err='';st.inp=CFG.inp;
   st.view=f.bull&&players.length>1?'bull':'play';
   save();render();
 }
@@ -808,6 +847,20 @@ function slide(fn,back){
   const t=document.startViewTransition(run);t.finished.finally(()=>de.classList.remove('vt-back'));
 }
 function goSetup(k){slide(()=>{const f=st.form;if(k==='atc'||k==='tgt')f.mode=k;else{f.mode='x01';f.start=+k}st.view='menu';save();render()})}
+let sdelArm=false;
+function renderSettings(){
+  document.querySelectorAll('#sinp [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===CFG.inp));
+  $('sask').checked=CFG.ask;$('sawake').checked=CFG.awake;$('ssnow').checked=CFG.snow;
+  const k=Object.keys(PL).length;$('scount').textContent=k?k+' player'+(k>1?'s':'')+' with their stats':'None yet';
+  $('sdel').disabled=!k;$('sdel').classList.toggle('sure',sdelArm);$('sdel').textContent=sdelArm?'Tap again':'Delete all';
+  $('sver').textContent='Version '+(window.APP_VERSION||'');
+}
+// keep the screen on during a match
+let wlock=null;
+function wakeSync(){const want=CFG.awake&&st&&st.view==='play'&&!document.hidden;
+  if(want&&!wlock&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{wlock=w;w.addEventListener('release',()=>{wlock=null})}).catch(()=>{});
+  else if(!want&&wlock){wlock.release().catch(()=>{});wlock=null}}
+document.addEventListener('visibilitychange',()=>wakeSync());
 function goHome(){if(st.view==='home')return;slide(()=>{st.view='home';save();render()},true)}
 const MC=['#ffd23f','#4cc9f0','#ff7ab6','#b8f35b','#c77dff','#ff9f1c'];
 function bullTap(e){
@@ -841,6 +894,8 @@ function renderBull(){
 function render(){
   document.body.dataset.v=st.view;document.body.dataset.in=st.inp||'kp';
   document.querySelectorAll('#intog [data-in]').forEach(b=>b.classList.toggle('on',b.dataset.in===(st.inp||'kp')));
+  wakeSync();
+  if(st.view==='settings')return renderSettings();
   if(st.view==='home')return renderHome();
   if(st.view==='menu')return renderMenu();
   if(st.view==='stats'){$('sub').textContent='Saved players';return renderStats()}
@@ -926,7 +981,12 @@ function start(d){
   $('intog').addEventListener('click',e=>{const b=e.target.closest('[data-in]');if(!b)return;st.inp=b.dataset.in;save();render()});
   $('askb').addEventListener('click',e=>{const b=e.target.closest('[data-dd]');if(b)pickDD(+b.dataset.dd)});
   $('askundo').onclick=undo;
-  $('tomenu').onclick=goHome;$('mback').onclick=goHome;
+  $('tomenu').onclick=goHome;$('mback').onclick=goHome;$('sback').onclick=goHome;
+  $('toset').onclick=()=>slide(()=>{sdelArm=false;st.view='settings';save();render()});
+  $('sinp').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;CFG.inp=b.dataset.v;setSave();renderSettings()});
+  $('settings').addEventListener('change',e=>{const t=e.target;if(t.id==='sask')CFG.ask=t.checked;else if(t.id==='sawake')CFG.awake=t.checked;else if(t.id==='ssnow'){CFG.snow=t.checked;window.dartsSnowWake&&window.dartsSnowWake()}setSave()});
+  $('sdel').onclick=()=>{if(!sdelArm){sdelArm=true;renderSettings();setTimeout(()=>{if(sdelArm){sdelArm=false;st.view==='settings'&&renderSettings()}},4000);return}
+    sdelArm=false;Object.keys(PL).forEach(plDelete);renderSettings()};
   $('home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goSetup(b.dataset.go)});
   $('cont').onclick=()=>slide(()=>{st.view=m.first===null?'bull':'play';save();render()});
   // menu form
@@ -1504,7 +1564,8 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function size(){dpr=Math.min(devicePixelRatio||1,2);W=c.clientWidth;H=c.clientHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)}
   function mk(top){var r=Math.random();return {x:Math.random()*W,y:top?-10:Math.random()*H,r:.8+r*2.4,v:18+r*42,s:Math.random()*6.3,w:.4+Math.random()*1.2,a:.35+r*.55}}
-  function on(){return document.body.dataset.v==='home'&&!document.hidden}
+  function on(){var s=window.dartsSettings;if(s&&!s.snow){x.clearRect(0,0,W,H);return false}return document.body.dataset.v==='home'&&!document.hidden}
+  window.dartsSnowWake=function(){wake()};
   function tick(t){
     raf=0;if(!on())return;var dt=Math.min(.05,(t-(last||t))/1000);last=t;
     if(c.clientWidth!==W||c.clientHeight!==H)size();
@@ -1519,7 +1580,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-20-2311r';
+var APP_VERSION='2026-12-20-2325s';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
