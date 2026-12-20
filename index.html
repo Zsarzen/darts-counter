@@ -820,7 +820,7 @@ plConnect();
 
 </script>
 <div id="cam" hidden>
-  <div class="ctop"><button type="button" id="camx" aria-label="Close camera" title="Close"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Camera set-up</h2></div>
+  <div class="ctop"><button type="button" id="camx" aria-label="Close camera" title="Close"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Camera set-up</h2><button type="button" id="clink">Link phone</button></div>
   <div class="cstage"><div class="cbox" id="cbox"><video id="cvid" playsinline muted autoplay></video><canvas id="ccan"></canvas></div><p id="cmsg"></p></div>
   <p class="chint" id="chint"></p>
   <div class="czoom" id="czoom"><span>Zoom</span><button type="button" data-z="-1" aria-label="Zoom out">−</button><input type="range" id="czr" min="1" max="4" step="0.1" value="1" aria-label="Zoom"><button type="button" data-z="1" aria-label="Zoom in">+</button><b id="czv">1.0×</b></div>
@@ -851,6 +851,16 @@ plConnect();
 #fixp .fgrid button{font:700 20px Oswald,sans-serif;border-color:#333;padding:0;min-height:46px}
 #fixp .fgrid button:nth-last-child(-n+2){grid-column:span 1}
 #fixp .fcan{width:100%;margin-top:8px;border-color:#444}
+#linkp{position:fixed;inset:0;z-index:26;background:rgba(0,0,0,.7);display:flex;align-items:flex-start;justify-content:center;padding:calc(max(12px,env(safe-area-inset-top,0px)) + 8px) 10px 10px}
+#linkp[hidden]{display:none}
+#linkp>div{background:#101010;color:var(--cream);border:2px solid #333;border-radius:14px;padding:14px;width:min(460px,100%);display:grid;gap:10px}
+#linkp p{margin:0}
+#linkp button{border-color:#444;width:100%}
+#linkp .lcode{font:700 64px/1 Oswald,sans-serif;letter-spacing:.12em;text-align:center}
+#linkp .lst{color:#b8b8b8;min-height:1.4em}
+#linkp input{font:700 40px Oswald,sans-serif;text-align:center;letter-spacing:.15em;background:#000;color:var(--cream);border:2px solid #444;border-radius:10px;padding:6px;width:100%}
+#clink{margin-left:auto;border-color:#555}
+#clink.on{background:var(--cream);color:#000;border-color:var(--cream)}
 #cam,#cam *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #cvid{pointer-events:none}
 #cam .ctop{display:flex;align-items:center;gap:10px}
@@ -1000,10 +1010,10 @@ plConnect();
     if(!r)return;
     if(!r.big&&darts.length>=3)r={big:true};
     ref=f;
-    if(r.big){var had=darts.length;darts=[];if(live&&window.dartsGame)window.dartsGame.endTurn(); // darts pulled out: the turn is over
+    if(r.big){var had=darts.length;darts=[];if(live&&window.dartsGame)window.dartsGame.endTurn();if(had)send({t:'out'}); // darts pulled out: the turn is over
       recheck();if(had&&!/moved/.test($('chint').textContent))dHint('Darts taken out. Throw again.');return}
     var d={rx:r.x/DK,ry:r.y/DK,ax:r.ax,ay:r.ay};place(d);darts.push(d);if(darts.length>3)darts=darts.slice(-3);dHint();
-    if(live&&window.dartsGame){var bb=ap(Hi,d.x,d.y),sm=toGame(bb[0],bb[1]),tl=window.dartsGame.turn();if(tl&&tl.length<3&&tl.every(function(x){return x})){tl.push(sm);window.dartsGame.setTurn(tl)}}
+    var bb=ap(Hi,d.x,d.y),sm=toGame(bb[0],bb[1]);if(live&&window.dartsGame)gameDart(sm);send({t:'dart',s:sm[0],m:sm[1]});
     liveBar();
   }
   // Tip correction learned from the darts you drag into place: how far past (or short of) the seen tip the dart really is, in mm
@@ -1020,6 +1030,7 @@ plConnect();
   function dHint(msg){
     if(mode!=='darts')return;
     if(msg){hint(msg);return}
+    if(linked&&!darts.length){hint((cConn&&cConn.open?'<b>Linked to the scoreboard.</b> ':'Connecting to the scoreboard… ')+'Throw a dart and keep out of the picture until it shows up.');return}
     if(!darts.length){hint('Watching the board. <b>Throw a dart</b> and keep out of the picture until it shows up here.');return}
     hint(darts.map(function(d,i){return (i+1)+': <b>'+d.l+'</b>'}).join(' &nbsp; ')+' &nbsp; = <b>'+darts.reduce(function(a,d){return a+d.v},0)+'</b><br>'+(darts.length>=3?'Take the darts out to start again. ':'')+'Wrong? Drag the yellow mark onto the tip'+(tip.n?' (learned from '+tip.n+')':'')+'.');
   }
@@ -1118,18 +1129,65 @@ plConnect();
   cb.type='button';cb.id='camlive';cb.title='Camera scoring';cb.setAttribute('aria-label','Camera scoring');
   cb.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   var mb=document.querySelector('#menub .wrap');if(mb)mb.appendChild(cb);
-  function setLive(on){live=on;cb.classList.toggle('on',on);$('cam').classList.toggle('mini',on);liveBar();if(!on)fp.hidden=true;
+  function setLive(on){live=on;if(on)awake();cb.classList.toggle('on',on);$('cam').classList.toggle('mini',on);liveBar();if(!on)fp.hidden=true;
     if(on){var bb=document.querySelector('#intog [data-in=board]');if(bb&&document.body.dataset.in!=='board')bb.click(); // show the turn's darts and the board for fixing
       if(!stream)open();else{setMode('darts');fit()}}else{watchStop();close()}}
-  cb.onclick=function(){setLive(!live)};
+  cb.onclick=function(){if(live)return setLive(false);if(remote)return hostStop();sheet('choose')};
+  function gameDart(sm){var tl=window.dartsGame&&window.dartsGame.turn();if(tl&&tl.length<3&&tl.every(function(x){return x})){tl.push(sm);window.dartsGame.setTurn(tl)}}
+
+  // Two phones: one films the board, the other keeps score. PeerJS (peerjs.min.js next to this page) helps the phones find each other,
+  // then the darts go straight from phone to phone.
+  var popts=window.DARTS_PEER||{debug:0},PFX='dartscounter-';
+  function loadPJ(cb){if(window.Peer)return cb(true);var sc=document.createElement('script');sc.src='peerjs.min.js';sc.onload=function(){cb(true)};sc.onerror=function(){cb(false)};document.head.appendChild(sc)}
+  var lk=document.createElement('div');lk.id='linkp';lk.className='fixlike';lk.hidden=true;document.body.appendChild(lk);
+  function sheet(k,msg){lk.hidden=false;var h='';
+    if(k==='choose')h='<p><b>Camera scoring</b></p><button type="button" data-lk="self" class="go">Use this phone\'s camera</button><button type="button" data-lk="host">Use another iPhone as the camera</button>';
+    else if(k==='host')h='<p>On the <b>camera phone</b>: open this page, tap <b>Camera</b> in the main menu, then <b>Link phone</b>, and type this code:</p><div class="lcode">'+(rCode||'…')+'</div><p class="lst">'+(msg||'Waiting for the camera phone…')+'</p>';
+    else if(k==='join')h='<p>Type the code shown on the <b>scoreboard phone</b>:</p><input id="lkin" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Code"><button type="button" data-lk="join" class="go">Link</button><p class="lst">'+(msg||'')+'</p>'+(linked?'<button type="button" data-lk="unlink">Unlink</button>':'');
+    lk.innerHTML='<div>'+h+'<button type="button" data-lk="close" class="fcan">'+(k==='host'?'Hide':'Cancel')+'</button></div>';
+    if(k==='join'){var i=$('lkin');i.value=cCode||'';setTimeout(function(){i.focus()},50)}}
+  lk.addEventListener('click',function(e){var b=e.target.closest('[data-lk]');if(!b)return;var k=b.dataset.lk;
+    if(k==='close')lk.hidden=true;else if(k==='self'){lk.hidden=true;setLive(true)}else if(k==='host')hostStart();
+    else if(k==='join'){var v=($('lkin').value||'').replace(/\D/g,'');if(v.length!==5){sheet('join','The code has 5 digits.');return}lk.hidden=true;camLink(v)}
+    else if(k==='unlink'){lk.hidden=true;camUnlink()}});
+
+  // scoreboard phone
+  var remote=false,rPeer=null,rConn=null,rCode='';
+  function hostStart(){remote=true;cb.classList.add('on');var bb=document.querySelector('#intog [data-in=board]');if(bb&&document.body.dataset.in!=='board')bb.click();
+    rCode=String(10000+Math.floor(Math.random()*90000));sheet('host','Starting…');liveBar();
+    loadPJ(function(ok){if(!ok){sheet('host','Could not load the link helper. Check the internet connection.');return}if(!remote)return;
+      if(rPeer)rPeer.destroy();rPeer=new Peer(PFX+rCode,popts);
+      rPeer.on('open',function(){if(!lk.hidden)sheet('host')});
+      rPeer.on('connection',function(c){if(rConn)rConn.close();rConn=c;
+        c.on('open',function(){liveBar();if(!lk.hidden){sheet('host','<b>Camera phone linked!</b>');setTimeout(function(){lk.hidden=true},1200)}});
+        c.on('data',function(d){if(!d||!window.dartsGame)return;if(d.t==='dart')gameDart([d.s,d.m]);else if(d.t==='out')window.dartsGame.endTurn();liveBar()});
+        c.on('close',function(){if(rConn===c)rConn=null;liveBar()})});
+      rPeer.on('disconnected',function(){if(remote)try{rPeer.reconnect()}catch(e){}});
+      rPeer.on('error',function(e){if(e.type==='unavailable-id'){hostStart();return}if(!lk.hidden)sheet('host','Connection problem ('+e.type+'). Trying again…');setTimeout(function(){if(remote&&rPeer&&rPeer.disconnected)try{rPeer.reconnect()}catch(x){}},3000)})})}
+  function hostStop(){remote=false;cb.classList.remove('on');if(rPeer)rPeer.destroy();rPeer=rConn=null;lk.hidden=true;liveBar()}
+
+  // camera phone
+  var linked=false,cPeer=null,cConn=null,cCode='',wl=null;
+  function send(o){if(cConn&&cConn.open)try{cConn.send(o)}catch(e){}}
+  function awake(){if(navigator.wakeLock&&(linked||live)&&!document.hidden)navigator.wakeLock.request('screen').then(function(w){wl=w}).catch(function(){})}
+  function camLink(code){cCode=code;linked=true;$('clink').classList.add('on');$('clink').textContent='Linked';awake();
+    if(can.width&&H)setMode('darts');dHint();
+    loadPJ(function(ok){if(!ok){hint('Could not load the link helper. Check the internet connection.');return}
+      if(cPeer)cPeer.destroy();cPeer=new Peer(popts);cPeer.on('open',joinC);
+      cPeer.on('disconnected',function(){if(linked)try{cPeer.reconnect()}catch(e){}});
+      cPeer.on('error',function(e){if(!linked)return;if(e.type==='peer-unavailable')hint('Can\'t find the scoreboard with code <b>'+cCode+'</b>. Check the code, and keep the scoreboard phone on its match. Trying again…');setTimeout(joinC,3000)})})}
+  function joinC(){if(!linked||!cPeer||cPeer.disconnected||(cConn&&cConn.open))return;var c=cPeer.connect(PFX+cCode,{reliable:true});cConn=c;
+    c.on('open',function(){dHint()});c.on('close',function(){if(cConn===c)cConn=null;if(linked){dHint();setTimeout(joinC,2000)}})}
+  function camUnlink(){linked=false;if(cPeer)cPeer.destroy();cPeer=cConn=null;$('clink').classList.remove('on');$('clink').textContent='Link phone';if(wl)try{wl.release()}catch(e){}dHint()}
+  $('clink').onclick=function(){sheet('join')};
   // The turn's darts at the top of the score column: tap one to fix it with a number picker
   var lb=document.createElement('div');lb.id='livebar';lb.hidden=true;
   var sc=document.querySelector('section[aria-label=Scores]');if(sc)sc.insertBefore(lb,sc.firstChild);
   var fp=document.createElement('div');fp.id='fixp';fp.hidden=true;document.body.appendChild(fp);
   var fixI=-1,fixM=1;
-  function liveBar(){lb.hidden=!live;if(!live||!window.dartsGame)return;var t=window.dartsGame.turn()||[];
-    lb.innerHTML='<span>Camera</span>'+[0,1,2].map(function(i){var d=t[i];return '<button type="button" data-fx="'+i+'"'+(i>t.length?' disabled':'')+'>'+(d?(d[1]===0?'Miss':d[1]===3?'T'+d[0]:d[1]===2?(d[0]===25?'Bull':'D'+d[0]):d[0]):'–')+'</button>'}).join('')+'<button type="button" class="lbcal" data-cal="1" aria-label="Line up the board" title="Line up the board"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg></button>'}
-  setInterval(function(){if(live)liveBar()},700);
+  function liveBar(){var on=live||remote;lb.hidden=!on;if(!on||!window.dartsGame)return;var t=window.dartsGame.turn()||[];
+    lb.innerHTML='<span>'+(remote?(rConn&&rConn.open?'Camera ✓':'Code '+rCode):'Camera')+'</span>'+[0,1,2].map(function(i){var d=t[i];return '<button type="button" data-fx="'+i+'"'+(i>t.length?' disabled':'')+'>'+(d?(d[1]===0?'Miss':d[1]===3?'T'+d[0]:d[1]===2?(d[0]===25?'Bull':'D'+d[0]):d[0]):'–')+'</button>'}).join('')+'<button type="button" class="lbcal" data-cal="1" aria-label="Line up the board" title="Line up the board"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg></button>'.replace('class="lbcal"',remote?'class="lbcal" hidden':'class="lbcal"')}
+  setInterval(function(){if(live||remote)liveBar()},700);
   lb.addEventListener('click',function(e){if(e.target.closest('[data-cal]')){openCal();return}var b=e.target.closest('[data-fx]');if(!b||b.disabled)return;fixI=+b.dataset.fx;fixM=1;picker()});
   function openCal(){$('cam').classList.remove('mini');setMode('adj');setTimeout(function(){fit();findBoard()},0)} // full camera view, find the board again
   function picker(){fp.hidden=false;var t=window.dartsGame&&window.dartsGame.turn()||[],c=t[fixI];
@@ -1141,7 +1199,7 @@ plConnect();
     if(b.dataset.fc){fp.hidden=true;return}
     if(b.dataset.fv!=null){var v=+b.dataset.fv,t=(window.dartsGame&&window.dartsGame.turn()||[]).slice();if(t.some(function(x){return !x}))t=t.filter(Boolean);
       t[fixI]=v===0?[0,0]:[v,v===25?Math.min(fixM,2):fixM];t=t.filter(Boolean);window.dartsGame.setTurn(t);fp.hidden=true;liveBar()}});
-  new MutationObserver(function(){if(live&&document.body.dataset.v!=='play')setLive(false)}).observe(document.body,{attributes:true,attributeFilter:['data-v']});
+  new MutationObserver(function(){liveBar();if(live&&document.body.dataset.v!=='play')setLive(false)}).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   $('cbox').addEventListener('click',function(){if(live&&$('cam').classList.contains('mini')){$('cam').classList.remove('mini');setTimeout(fit,0)}});
 
   function draw(){
@@ -1240,7 +1298,8 @@ plConnect();
     var c=load();pts=c?c.pts:defPts();zoom=hw?(track.getSettings().zoom||hw.min):1;
     if(c&&c.zoom&&!!c.hw===!!hw){zoom=c.zoom;if(hw)track.applyConstraints({advanced:[{zoom:zoom}]}).catch(function(){})} // saved dots belong to the saved zoom
     solve();showZoom();
-    if(!c)setTimeout(function(){findBoard();if(live)setTimeout(function(){if(live)setMode('darts')},1500)},2000); // let the camera settle its light first
+    if(!c)setTimeout(function(){findBoard();if(live||linked)setTimeout(function(){if(live||linked)setMode('darts')},1500)},2000); // let the camera settle its light first
+    else if(linked)setMode('darts');
     else if(live){setMode('darts');setTimeout(function(){if(live&&mode==='darts')recheck()},2500)} // line up again each time camera scoring starts
     cancelAnimationFrame(raf);draw();
   });
@@ -1250,7 +1309,7 @@ plConnect();
   $('creset').onclick=function(){if(!can.width)return;if(mode==='darts'){watchStart();return}setMode('adj');findBoard()};
   $('cmode').addEventListener('click',function(e){var b=e.target.closest('[data-cm]');if(b&&H)setMode(b.dataset.cm)});
   var ob=$('tocam');if(ob)ob.onclick=open;
-  document.addEventListener('visibilitychange',function(){if(document.hidden&&stream)close();else if(!document.hidden&&live&&!stream)open()});
+  document.addEventListener('visibilitychange',function(){if(document.hidden&&stream&&!linked)close();else if(!document.hidden){awake();if((live||linked)&&(!stream||(track&&track.readyState==='ended'))){stream=null;open()}}});
 })();
 </script>
 <div id="upd" hidden><button type="button" id="updb">Update available · tap to refresh</button></div>
@@ -1262,7 +1321,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-21-0010';
+var APP_VERSION='2026-12-21-0040';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
