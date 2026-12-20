@@ -298,6 +298,9 @@ header.band{padding-top:max(10px,env(safe-area-inset-top,0px))}
   body[data-v=play]:not([data-g=atc]):not([data-in=board]) .keys{min-height:0;grid-auto-rows:minmax(40px,1fr)}
   body[data-v=play] .hint{display:none}
 }
+/* Last score on its own line */
+.card .ls{margin-left:12px;white-space:nowrap}
+.card .ls b{font:700 20px/1 Oswald,sans-serif;color:var(--cream);margin-left:4px}
 /* Typed score a little bigger */
 #disp{font-size:42px;min-height:62px}
 @media(max-width:820px){#disp{font-size:40px;min-height:58px}}
@@ -708,7 +711,7 @@ function render(){
       <div class="sl">${m.sets>1?`<div class="bx s"><b>${p.sets}</b><small>Sets</small></div>`:''}<div class="bx"><b>${p.legs}</b><small>Legs</small></div></div>
       <div class="mid"><div class="nm">${esc(p.name)}</div>
       <div class="pips" aria-label="${p.legs} of ${m.legs} legs won">${pips(p.legs)}${on?'<span class="tt">To throw</span>':''}</div>
-      <div class="st">${atc()?atcStat(i):`Avg ${avg(i)}${last?' · last '+(last.bust?'bust':last.pts):''}`}</div>
+      <div class="st">${atc()?atcStat(i):`Avg ${avg(i)}${last?`<span class="ls">Last <b>${last.bust?'Bust':last.pts}</b></span>`:''}`}</div>
       </div>
       <div class="rm">${rr}</div>
       <div class="co">${co?'<span>Checkout</span>'+co.split(', ').map(x=>`<b>${x}</b>`).join(''):''}</div></div>`;
@@ -939,7 +942,7 @@ plConnect();
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-1905d';
+var APP_VERSION='2026-12-20-1908l';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
