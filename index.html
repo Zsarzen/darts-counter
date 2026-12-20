@@ -383,6 +383,11 @@ body[data-g=tgt] #tgk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
 .card .co.tgc b{background:var(--red)!important;font-size:30px!important;padding:4px 14px!important;letter-spacing:.02em}
 .rlab{display:grid;gap:4px;font-weight:600}
 .tgtile b{color:#fff}
+/* Settings gear: small, bottom right of the home screen */
+#toset{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:3;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;border:1px solid #2a2a2a;background:#101010e6;color:#8a8a8a;display:grid;place-items:center;transition:transform .3s}
+#toset:active{transform:rotate(60deg) scale(.94);color:#fff}
+body:not([data-v=home]) #toset{display:none}
+#home{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 /* Settings */
 body:not([data-v=settings]) #settings{display:none}
 body[data-v=settings] #game,body[data-v=settings] #logband,body[data-v=settings] #menub,body[data-v=settings] #menu,body[data-v=settings] #stats{display:none}
@@ -457,10 +462,11 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
   <h2 class="hlab">You</h2>
   <div class="tiles">
     <button type="button" class="tile wide" id="tostats"><b>Stats</b><span id="hstat">Players &amp; their last 10 matches</span><i class="arr" aria-hidden="true">›</i></button>
-    <button type="button" class="tile wide" id="toset"><b>Settings</b><span>Snow, keypad or board, screen on</span><i class="arr" aria-hidden="true">›</i></button>
     <button type="button" class="tile wide" id="tocam"><b>Camera</b><span>Set up auto-scoring</span><i class="arr" aria-hidden="true">›</i></button>
   </div>
-</div></section>
+</div>
+  <button type="button" id="toset" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+</section>
 
 <section id="settings" class="band"><div class="wrap">
   <div class="mtop"><button id="sback" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1>Settings</h1></div>
@@ -1580,7 +1586,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-20-2325s';
+var APP_VERSION='2026-12-20-2319g';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
