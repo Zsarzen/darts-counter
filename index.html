@@ -306,6 +306,40 @@ header.band{padding-top:max(10px,env(safe-area-inset-top,0px))}
 .card .pill.lp{border:1.5px solid color-mix(in srgb,var(--cream) 55%,transparent)}
 .card .pill.lp b{font-size:24px}
 .pips .av{color:#b8b8b8;font-size:13px;margin-left:6px;white-space:nowrap}
+/* Home screen */
+body:not([data-v=home]) #home{display:none}
+body[data-v=home] #game,body[data-v=home] #logband,body[data-v=home] #menub,body[data-v=home] #menu,body[data-v=home] #stats{display:none}
+#home{background:#000;color:var(--cream);min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#home .wrap{max-width:560px;display:grid;gap:12px}
+.hhero{display:flex;align-items:center;gap:16px;margin:8px 0 10px}
+#hboard{width:84px;height:84px;flex:none;filter:drop-shadow(0 0 18px #d3262c40)}
+#hboard text{display:none}
+#hboard path,#hboard circle{stroke:#333;stroke-width:.6}
+.hhero h1{font:700 56px/0.9 Oswald,sans-serif;margin:0;letter-spacing:.02em;text-transform:uppercase}
+.hhero p{margin:2px 0 0;font:600 15px Barlow,sans-serif;letter-spacing:.35em;text-transform:uppercase;color:#8a8a8a}
+.hlab{font:600 13px Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8a8a8a;margin:10px 0 -2px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{position:relative;display:grid;align-content:end;justify-items:start;gap:2px;text-align:left;min-height:92px;padding:16px 18px;border-radius:18px;border:1px solid #262626;background:#101010;color:var(--cream);font:inherit;transition:transform .12s,background .12s}
+.tile:active{transform:scale(.97);background:#181818}
+.tile b{font:700 30px/1 Oswald,sans-serif}
+.tile span{font:500 14px Barlow,sans-serif;color:#9a9a9a}
+.tile.big{min-height:150px}
+.tile.big b{font-size:clamp(56px,17vw,76px);line-height:.9}
+.tile.big::before{content:"";position:absolute;top:16px;left:18px;width:28px;height:4px;border-radius:2px;background:var(--red)}
+.tile.big+.tile.big::before{background:var(--green)}
+.tile.wide{grid-column:1/-1;min-height:84px;padding-right:48px}
+.tile .arr{position:absolute;right:18px;top:50%;transform:translateY(-50%);font:400 34px/1 Barlow,sans-serif;font-style:normal;color:#666}
+.ctile{border:2px solid var(--red);background:linear-gradient(135deg,#2a0a0b,#101010 70%);min-height:0}
+#cont.ctile{border-color:var(--red);margin:0}
+.ctile small{font:600 12px Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#ff8a8e}
+.ctile b{font-size:26px}
+.ctile span{color:#cfcfcf}
+.mtop{display:flex;align-items:center;gap:6px;margin-bottom:14px}
+.mtop h1{margin:0!important;font-size:clamp(30px,7vw,44px)!important}
+#mback{flex:none;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;margin-left:-8px;color:var(--cream);background:transparent}
+#mback:active{background:#242424}
+#mf fieldset:has(#gmx01),#mf fieldset:has(#sc501){display:none}
+@media(max-width:820px){#menu #mboard{display:none}#menu{padding-top:max(12px,env(safe-area-inset-top))}}
 /* Typed score a little bigger */
 #disp{font-size:42px;min-height:62px}
 @media(max-width:820px){#disp{font-size:40px;min-height:58px}}
@@ -347,13 +381,26 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
   else{document.getElementById('gateMsg').textContent='Wrong password';}
 });
 </script>
+<section id="home" class="band"><div class="wrap">
+  <div class="hhero"><svg id="hboard" viewBox="-205 -205 410 410" aria-hidden="true"></svg><div><h1>Darts</h1><p>Counter</p></div></div>
+  <button type="button" id="cont" class="tile ctile"><small>Continue</small><b id="ctitle"></b><span id="cline"></span><i class="arr" aria-hidden="true">›</i></button>
+  <h2 class="hlab">Play</h2>
+  <div class="tiles">
+    <button type="button" class="tile big" data-go="501"><b>501</b><span>X01 · the classic</span></button>
+    <button type="button" class="tile big" data-go="301"><b>301</b><span>X01 · quick game</span></button>
+    <button type="button" class="tile wide" data-go="atc"><b>1 → 20</b><span>Around the Clock</span></button>
+  </div>
+  <h2 class="hlab">You</h2>
+  <div class="tiles">
+    <button type="button" class="tile wide" id="tostats"><b>Stats</b><span id="hstat">Players &amp; their last 10 matches</span><i class="arr" aria-hidden="true">›</i></button>
+    <button type="button" class="tile wide" id="tocam"><b>Camera</b><span>Set up auto-scoring</span><i class="arr" aria-hidden="true">›</i></button>
+  </div>
+</div></section>
+
 <section id="menu" class="band"><div class="wrap">
   <div>
-    <h1>Darts counter</h1>
-    <p class="lead">Set up a match, then keep score dart by dart.</p>
-    <div class="mrow"><button id="cont" type="button">Continue match</button><button id="tostats" type="button">Player stats</button><button id="tocam" type="button">Camera</button></div>
+    <div class="mtop"><button id="mback" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 id="mtitle">New match</h1></div>
     <form class="form" id="mf">
-      <h2>New match</h2>
       <fieldset><legend>Players</legend><div id="saved" class="chips"></div><div id="plist" style="display:grid;gap:8px"></div>
         <button type="button" id="addp">Add player</button></fieldset>
       <fieldset><legend>Game</legend>
@@ -479,7 +526,7 @@ function plLocal(){try{localStorage.setItem(PKEY,JSON.stringify(PL))}catch(e){}}
 function plPush(id){if(!dbCol)return;wq[id]=(wq[id]||Promise.resolve()).then(()=>PL[id]?dbCol.doc(id).set(PL[id]):dbCol.doc(id).delete()).catch(()=>{})}
 function plWrite(p){p.upd=Date.now();PL[p.id]=p;plLocal();plPush(p.id)}
 function plDelete(id){delete PL[id];plLocal();plPush(id)}
-function plRefresh(){if(!st)return;if(st.view==='menu')renderSaved();if(st.view==='stats')renderStats()}
+function plRefresh(){if(!st)return;if(st.view==='home')renderHome();if(st.view==='menu')renderSaved();if(st.view==='stats')renderStats()}
 async function plConnect(){
   try{
     if(!window.claude?.use)return;
@@ -659,9 +706,19 @@ function renderMenu(){
   $('sc'+f.start).checked=true;$('gm'+f.mode).checked=true;$('fatcb').checked=f.atcBull;$('fsave').checked=f.save;renderSaved();$('mf').dataset.g=f.mode;
   $('fsets').value=f.sets;$('flegs').value=f.legs;$('fdbl').checked=f.dbl;$('fbull').checked=f.bull;
   $('fdesc').textContent=fmtText(f.sets,f.legs);
-  $('cont').style.display=m&&m.champ===null?'':'none';
+  $('mtitle').textContent=f.mode==='atc'?'Around the Clock':f.start;
 }
 
+function renderHome(){
+  const live=m&&m.champ===null;$('cont').style.display=live?'':'none';
+  if(live){$('ctitle').textContent=(m.mode==='atc'?'Around the Clock':m.start)+(m.sets>1?' · Set '+m.setNo+', leg '+m.legNo:' · Leg '+m.legNo);
+    $('cline').textContent=m.players.map((p,i)=>p.name+' '+(m.mode==='atc'?tLabel(hitsOf(i)):rem(i))).join('  ·  ')}
+  const ps=Object.values(PL);let best=null;
+  ps.forEach(p=>{const x=(p.hist||[]).slice(0,10).filter(e=>e.mode!=='atc'),t=x.reduce((s,e)=>s+(e.turns||0),0);if(t){const a=x.reduce((s,e)=>s+(e.pts||0),0)/t;if(!best||a>best.a)best={n:p.name,a}}});
+  $('hstat').textContent=ps.length?`${ps.length} player${ps.length>1?'s':''}${best?' · best avg '+best.a.toFixed(1)+' ('+best.n+')':''}`:'Players & their last 10 matches';
+}
+function goSetup(k){const f=st.form;if(k==='atc')f.mode='atc';else{f.mode='x01';f.start=+k}st.view='menu';save();render();scrollTo(0,0)}
+function goHome(){st.view='home';save();render();scrollTo(0,0)}
 const MC=['#ffd23f','#4cc9f0','#ff7ab6','#b8f35b','#c77dff','#ff9f1c'];
 function bullTap(e){
   const bo=m.bo;if(bo.pts.length>=bo.who.length)return;
@@ -694,6 +751,7 @@ function renderBull(){
 function render(){
   document.body.dataset.v=st.view;document.body.dataset.in=st.inp||'kp';
   document.querySelectorAll('#intog [data-in]').forEach(b=>b.classList.toggle('on',b.dataset.in===(st.inp||'kp')));
+  if(st.view==='home')return renderHome();
   if(st.view==='menu')return renderMenu();
   if(st.view==='stats'){$('sub').textContent='Saved players';return renderStats()}
   const fmt=m.sets>1?` · set ${m.setNo}, leg ${m.legNo}`:` · leg ${m.legNo}`;
@@ -749,10 +807,10 @@ function render(){
 }
 
 function start(d){
-  st=(d&&d.form)?d:(load()||{view:'menu',form:defForm(),m:null});
+  st=(d&&d.form)?d:(load()||{view:'home',form:defForm(),m:null});
   st.form={...defForm(),...st.form};
-  m=st.m;if(!m&&st.view!=='menu')st.view='menu';if(m&&!m.mode)m.mode='x01';if(m&&!m.bo)m.bo={who:m.players.map((_,i)=>i),pts:[]};
-  $('board').innerHTML=boardSVG();$('mboard').innerHTML=boardSVG().replace('id="marks"','');
+  m=st.m;if(!d||!d.form){if(st.view==='play'||st.view==='bull'||st.view==='stats'){}else st.view='home'}if(!m&&st.view!=='menu'&&st.view!=='home')st.view='home';if(m&&!m.mode)m.mode='x01';if(m&&!m.bo)m.bo={who:m.players.map((_,i)=>i),pts:[]};
+  $('board').innerHTML=boardSVG();$('mboard').innerHTML=boardSVG().replace('id="marks"','');$('hboard').innerHTML=boardSVG().replace('id="marks"','').replace(/<title>[^<]*<\/title>/g,'');
   $('fsets').innerHTML=[1,2,3,4,5,6,7].map(i=>`<option value="${i}">${i}</option>`).join('');
   $('flegs').innerHTML=[1,2,3,4,5,6,7].map(i=>`<option value="${i}">${i}</option>`).join('');
   $('keys').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','OK'].map(k=>`<button type="button" data-k="${k}"${k==='OK'?' class="go"':''} aria-label="${k==='⌫'?'Delete':k==='OK'?'Enter score':k}">${k}</button>`).join('');
@@ -765,7 +823,7 @@ function start(d){
     const id=e.target.id;
     if(id==='nextb')nextLeg();else if(id==='wundo')undo();
     else if(id==='rematch')startMatch();
-    else if(id==='wmenu'){st.view='menu';save();render()}
+    else if(id==='wmenu')goHome();
   });
   $('bullbtns').addEventListener('click',e=>{
     const id=e.target.id;
@@ -776,7 +834,8 @@ function start(d){
   $('intog').addEventListener('click',e=>{const b=e.target.closest('[data-in]');if(!b)return;st.inp=b.dataset.in;save();render()});
   $('askb').addEventListener('click',e=>{const b=e.target.closest('[data-dd]');if(b)pickDD(+b.dataset.dd)});
   $('askundo').onclick=undo;
-  $('tomenu').onclick=()=>{st.view='menu';save();render()};
+  $('tomenu').onclick=goHome;$('mback').onclick=goHome;
+  $('home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goSetup(b.dataset.go)});
   $('cont').onclick=()=>{st.view=m.first===null?'bull':'play';save();render()};
   // menu form
   $('plist').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined){st.form.names[+i]=e.target.value;save();renderSaved()}});
@@ -1337,7 +1396,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-2219w';
+var APP_VERSION='2026-12-20-2235h';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
