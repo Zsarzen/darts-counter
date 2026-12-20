@@ -278,7 +278,15 @@ header{border-bottom:1px solid #2a2a2a}
   .card .st{font-size:12px}
   .pips i{width:10px;height:10px}
   .bx{min-width:36px;padding:3px 5px}.bx b{font-size:19px}.bx small{font-size:10px}
-  .card .rm{font-size:clamp(56px,23vw,120px);margin-top:2px;text-align:center}
+  #cards{grid-template-columns:minmax(0,1fr);gap:8px}
+  .card{grid-template-columns:auto minmax(0,1fr) auto;gap:0 12px;padding:8px 14px 8px 10px;align-items:center}
+  .card .sl{grid-column:1;grid-row:1;align-self:center}
+  .card .mid{grid-column:2;grid-row:1}
+  .card .rm{grid-column:3;grid-row:1;font-size:clamp(56px,20vw,96px);margin:0;text-align:right}
+  .card .co{grid-column:1/-1;grid-row:2}
+  .bx{min-width:44px;padding:4px 6px}.bx b{font-size:24px}.bx small{font-size:11px}
+  .card .nm{font-size:20px}
+  .card .st{font-size:13px}
 }
 </style>
 </head>
@@ -766,7 +774,7 @@ plConnect();
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-1826';
+var APP_VERSION='2026-12-20-1829';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
