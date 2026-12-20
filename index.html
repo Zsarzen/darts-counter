@@ -255,6 +255,20 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .quick button{font-size:26px}
 }
 </style>
+<style>/* Black theme (OLED friendly) */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#000;--ink:#f2ead6;--soft:#121110;--mut:#a39a88;--board:#1a1714}
+header,#menu{background:#000}
+header{border-bottom:1px solid #2a2622}
+.form,.empty{background:var(--soft)}
+.card,.pc,#bullbox{border:1px solid #2a2622}
+.card.cur{border:3px solid var(--red)}
+.keys button{background:#24201c;color:var(--cream)}
+.keys button:hover{background:#2c2824}
+.keys button:active,.keys button.pr{background:#3a342e;color:var(--cream)}
+.quick button{background:#000;border-color:#3a342e}
+.slot{background:#24201c}
+.slot.on{background:var(--cream);color:#000}
+</style>
 </head>
 <body data-v="menu">
 <div id="gate"><form id="gateForm"><h1>Darts counter</h1><input id="gatePass" type="password" placeholder="Password" autocomplete="current-password" required><button type="submit">Enter</button><p id="gateMsg"></p></form></div>
