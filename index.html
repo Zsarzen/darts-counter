@@ -1441,7 +1441,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-20-2232x';
+var APP_VERSION='2026-12-20-2237c';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
@@ -1449,10 +1449,16 @@ var APP_VERSION='2026-12-20-2232x';
     if(busy||Date.now()-last<30000)return;busy=true;last=Date.now();
     fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
       var m=t.match(/APP_VERSION='([^']+)'/);
-      if(m&&m[1]!==APP_VERSION){var u=document.getElementById('upd');u.hidden=false;u.dataset.v=m[1]}
+      if(m&&m[1]!==APP_VERSION){var u=document.getElementById('upd');u.hidden=false;u.dataset.v=m[1];freshen()}
     }).catch(function(){}).then(function(){busy=false});
   }
-  document.getElementById('updb').addEventListener('click',function(){location.replace(location.pathname+'?v='+encodeURIComponent(document.getElementById('upd').dataset.v||Date.now()))});
+  // Overwrite the phone's saved copy of the page itself (not just a ?v= copy), so reopening the app shows the new version too
+  function freshen(){return fetch(location.pathname,{cache:'reload'}).catch(function(){})}
+  document.getElementById('updb').addEventListener('click',function(){
+    var go=function(){location.replace(location.pathname+'?v='+encodeURIComponent(document.getElementById('upd').dataset.v||Date.now()))};
+    freshen().then(go,go);setTimeout(go,2500);
+  });
+  if(/[?&]v=/.test(location.search))freshen();
   setTimeout(check,1500);
   setInterval(function(){if(document.visibilityState==='visible')check()},120000); // also while the page stays open, e.g. on the camera phone
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')check()});
