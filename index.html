@@ -812,6 +812,7 @@ plConnect();
   <div class="ctop"><button type="button" id="camx" aria-label="Close camera" title="Close"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Camera set-up</h2></div>
   <div class="cstage"><div class="cbox" id="cbox"><video id="cvid" playsinline muted autoplay></video><canvas id="ccan"></canvas></div><p id="cmsg"></p></div>
   <p class="chint" id="chint"></p>
+  <div class="czoom" id="czoom"><span>Zoom</span><button type="button" data-z="-1" aria-label="Zoom out">−</button><input type="range" id="czr" min="1" max="4" step="0.1" value="1" aria-label="Zoom"><button type="button" data-z="1" aria-label="Zoom in">+</button><b id="czv">1.0×</b></div>
   <div class="cbtns"><div class="seg2" id="cmode"><button type="button" data-cm="adj" class="on">Adjust</button><button type="button" data-cm="test">Test</button></div><button type="button" id="creset">Reset dots</button></div>
 </div>
 <style>
@@ -821,8 +822,14 @@ plConnect();
 #cam .ctop h2{margin:0}
 #camx{border-color:transparent;padding:0 8px}
 #cam .cstage{flex:1;min-height:0;display:grid;place-items:center;position:relative;margin:8px 0}
-#cam .cbox{position:relative;display:inline-block;max-width:100%;max-height:100%;line-height:0}
-#cvid{display:block;max-width:100%;max-height:calc(100dvh - 230px);background:#101010}
+#cam .cbox{position:relative;display:inline-block;max-width:100%;max-height:100%;line-height:0;overflow:hidden}
+#cvid,#ccan{transform-origin:50% 50%}
+.czoom{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.czoom span{font-weight:600}
+.czoom input{flex:1;accent-color:var(--cream)}
+.czoom button{min-width:44px;padding:0;font-size:22px}
+.czoom b{width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+#cvid{display:block;max-width:100%;max-height:calc(100dvh - 290px);background:#101010}
 #ccan{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #cmsg{position:absolute;margin:0;inset:auto 0 50% 0;text-align:center;line-height:1.4;padding:0 16px}
 #cmsg:empty{display:none}
@@ -842,13 +849,13 @@ plConnect();
   var R_DBL=170, ANG=[-81,9,99,189], LBL=['20 | 1','6 | 10','3 | 19','11 | 14'];
   var $=function(i){return document.getElementById(i)};
   var vid=$('cvid'), can=$('ccan'), ctx=can.getContext('2d');
-  var stream=null, raf=0, mode='adj', pts=null, drag=-1, dOff=[0,0], test=null, H=null, Hi=null;
+  var stream=null, track=null, hw=null, zoom=1, raf=0, mode='adj', pts=null, drag=-1, dOff=[0,0], test=null, H=null, Hi=null;
 
   // board point (mm, y down, 0 deg = right) of calibration dot i
   function bp(i){var a=ANG[i]*Math.PI/180;return [R_DBL*Math.cos(a),R_DBL*Math.sin(a)]}
   function defPts(){return [[.5,.2],[.8,.5],[.5,.8],[.2,.5]].map(function(p,i){var a=ANG[i]*Math.PI/180,r=.3;return [.5+r*Math.cos(a)*(can.height/can.width),.5+r*Math.sin(a)]})}
-  function load(){try{var c=JSON.parse(localStorage.getItem(KEY));if(c&&c.pts&&c.pts.length===4)return c.pts}catch(e){}return null}
-  function store(){try{localStorage.setItem(KEY,JSON.stringify({pts:pts,w:can.width,h:can.height,t:Date.now()}))}catch(e){}}
+  function load(){try{var c=JSON.parse(localStorage.getItem(KEY));if(c&&c.pts&&c.pts.length===4)return c}catch(e){}return null}
+  function store(){try{localStorage.setItem(KEY,JSON.stringify({pts:pts,zoom:zoom,hw:!!hw,w:can.width,h:can.height,t:Date.now()}))}catch(e){}}
 
   // homography from 4 point pairs (src -> dst)
   function homog(src,dst){
@@ -897,7 +904,7 @@ plConnect();
   }
   // magnified view around the dot being dragged, so the finger doesn't hide it
   function loupe(q,u){
-    var R=60*u,z=3,cx=q[0]<can.width/2?can.width-R-10*u:R+10*u,cy=R+10*u,s=R/z;
+    var vz=hw?1:zoom,x0=can.width/2*(1-1/vz),y0=can.height/2*(1-1/vz),x1=can.width-x0,R=60*u,z=3,cx=q[0]<can.width/2?x1-R-10*u:x0+R+10*u,cy=y0+R+10*u,s=R/z;
     ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip();ctx.fillStyle='#000';ctx.fillRect(cx-R,cy-R,2*R,2*R);
     try{ctx.drawImage(vid,q[0]-s,q[1]-s,2*s,2*s,cx-R,cy-R,2*R,2*R)}catch(e){}
     ctx.strokeStyle='#ffd23f';ctx.lineWidth=1.5*u;ctx.beginPath();ctx.moveTo(cx-R,cy);ctx.lineTo(cx+R,cy);ctx.moveTo(cx,cy-R);ctx.lineTo(cx,cy+R);ctx.stroke();ctx.restore();
@@ -919,18 +926,32 @@ plConnect();
   function setMode(m){mode=m;test=null;document.querySelectorAll('#cmode [data-cm]').forEach(function(b){b.classList.toggle('on',b.dataset.cm===m)});
     hint(m==='adj'?'Drag each yellow dot onto the <b>outer edge of the double ring</b>, where the two numbers meet. The white lines should then sit on the wires.':'Tap anywhere on the board to see what a dart there would score.')}
 
+  // Zoom: the camera's own zoom where the browser allows it, otherwise the picture is enlarged on screen
+  function showZoom(){$('czr').value=zoom;$('czv').textContent=zoom.toFixed(1)+'×';var t=hw?'':'scale('+zoom+')';vid.style.transform=t;can.style.transform=t}
+  function setZoom(z){
+    var lo=hw?hw.min:1,hi=hw?hw.max:4;z=Math.min(hi,Math.max(lo,Math.round(z*10)/10));if(z===zoom){showZoom();return}
+    if(hw&&pts){var f=z/zoom;pts=pts.map(function(p){return [.5+(p[0]-.5)*f,.5+(p[1]-.5)*f]});solve()} // keep the lines roughly on the board
+    zoom=z;showZoom();if(hw)track.applyConstraints({advanced:[{zoom:z}]}).catch(function(){});if(pts)store();
+  }
+  $('czr').addEventListener('input',function(){setZoom(+this.value)});
+  $('czoom').addEventListener('click',function(e){var b=e.target.closest('[data-z]');if(b)setZoom(zoom+(+b.dataset.z)*.5)});
+
   function open(){
     $('cam').hidden=false;setMode('adj');$('cmsg').textContent='Starting camera…';
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('cmsg').textContent='This browser can\'t use the camera here. Open the page from its web address in Safari or Chrome.';return}
     navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}}).then(function(s){
-      stream=s;vid.srcObject=s;return vid.play();
+      stream=s;track=s.getVideoTracks()[0];var c=track.getCapabilities?track.getCapabilities():{};hw=c.zoom&&c.zoom.max>c.zoom.min?{min:c.zoom.min,max:Math.min(c.zoom.max,10)}:null;
+      var r=$('czr');r.min=hw?hw.min:1;r.max=hw?hw.max:4;vid.srcObject=s;return vid.play();
     }).catch(function(e){$('cmsg').textContent=e&&e.name==='NotAllowedError'?'Camera access was blocked. Allow the camera for this page in your phone\'s settings, then try again.':'The camera could not start.'});
   }
   vid.addEventListener('loadedmetadata',function(){
     can.width=vid.videoWidth;can.height=vid.videoHeight;$('cmsg').textContent='';
-    pts=load()||defPts();solve();cancelAnimationFrame(raf);draw();
+    var c=load();pts=c?c.pts:defPts();zoom=hw?(track.getSettings().zoom||hw.min):1;
+    if(c&&c.zoom&&!!c.hw===!!hw){zoom=c.zoom;if(hw)track.applyConstraints({advanced:[{zoom:zoom}]}).catch(function(){})} // saved dots belong to the saved zoom
+    solve();showZoom();
+    cancelAnimationFrame(raf);draw();
   });
-  function close(){$('cam').hidden=true;cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(function(t){t.stop()});stream=null;vid.srcObject=null}
+  function close(){$('cam').hidden=true;cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(function(t){t.stop()});stream=null;track=null;vid.srcObject=null}
 
   $('camx').onclick=close;
   $('creset').onclick=function(){if(!can.width)return;pts=defPts();solve();store();setMode('adj')};
@@ -947,7 +968,7 @@ plConnect();
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-1914p';
+var APP_VERSION='2026-12-20-1935';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
