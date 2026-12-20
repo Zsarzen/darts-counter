@@ -354,6 +354,10 @@ html.vt-back::view-transition-new(root){animation-name:vt-in-l;z-index:1}
 @keyframes vt-in-l{from{transform:translateX(-30%);filter:brightness(.45)}to{transform:none;filter:brightness(1)}}
 ::view-transition-new(root){box-shadow:-12px 0 32px #000c}
 html.vt-back::view-transition-old(root){box-shadow:-12px 0 32px #000c}
+/* Christmas snow on the home screen */
+#home{position:relative;overflow:hidden}
+#snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#home .wrap{position:relative;z-index:0}
 /* Typed score a little bigger */
 #disp{font-size:42px;min-height:62px}
 @media(max-width:820px){#disp{font-size:40px;min-height:58px}}
@@ -395,7 +399,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
   else{document.getElementById('gateMsg').textContent='Wrong password';}
 });
 </script>
-<section id="home" class="band"><div class="wrap">
+<section id="home" class="band"><canvas id="snow" aria-hidden="true"></canvas><div class="wrap">
   <div class="hhero"><svg id="hboard" viewBox="-205 -205 410 410" aria-hidden="true"></svg><div><h1>Darts</h1><p>Counter</p></div></div>
   <button type="button" id="cont" class="tile ctile"><small>Continue</small><b id="ctitle"></b><span id="cline"></span><i class="arr" aria-hidden="true">›</i></button>
   <h2 class="hlab">Play</h2>
@@ -1417,7 +1421,27 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
 </style>
 <script>
 /* Update check: on the hosted site, look for a newer version of this page when it opens or comes back to the screen. Bump APP_VERSION on every change. */
-var APP_VERSION='2026-12-20-2229t';
+(function(){
+  var c=document.getElementById('snow');if(!c)return;var x=c.getContext('2d'),F=[],raf=0,W=0,H=0,dpr=1,last=0;
+  var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function size(){dpr=Math.min(devicePixelRatio||1,2);W=c.clientWidth;H=c.clientHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)}
+  function mk(top){var r=Math.random();return {x:Math.random()*W,y:top?-10:Math.random()*H,r:.8+r*2.4,v:18+r*42,s:Math.random()*6.3,w:.4+Math.random()*1.2,a:.35+r*.55}}
+  function on(){return document.body.dataset.v==='home'&&!document.hidden}
+  function tick(t){
+    raf=0;if(!on())return;var dt=Math.min(.05,(t-(last||t))/1000);last=t;
+    if(c.clientWidth!==W||c.clientHeight!==H)size();
+    var n=Math.round(Math.min(110,W*H/7000));while(F.length<n)F.push(mk(!F.length?false:F.length>n*.9));if(F.length>n)F.length=n;
+    x.clearRect(0,0,W,H);
+    for(var i=0;i<F.length;i++){var f=F[i];f.y+=f.v*dt;f.s+=f.w*dt;var px=f.x+Math.sin(f.s)*10*f.r/3;
+      if(f.y>H+6){F[i]=mk(true);continue}
+      x.globalAlpha=f.a;x.beginPath();x.arc(px,f.y,f.r,0,6.283);x.fillStyle='#fff';x.fill()}
+    if(!still)raf=requestAnimationFrame(tick);
+  }
+  function wake(){if(!raf&&on()){last=0;raf=requestAnimationFrame(tick)}}
+  new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
+  document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
+})();
+var APP_VERSION='2026-12-20-2232x';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
