@@ -432,7 +432,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
     <button type="button" class="tile big" data-go="501"><b>501</b><span>X01 · the classic</span></button>
     <button type="button" class="tile big" data-go="301"><b>301</b><span>X01 · quick game</span></button>
     <button type="button" class="tile wide" data-go="atc"><b>1 → 20</b><span>Around the Clock</span></button>
-    <button type="button" class="tile wide tgtile" data-go="tgt"><b>Random target</b><span>T? S? D? · hit it with 3 darts</span></button>
+    <button type="button" class="tile wide tgtile" data-go="tgt"><b>Random target</b><span>Hit the target with 3 darts</span></button>
   </div>
   <h2 class="hlab">You</h2>
   <div class="tiles">
@@ -1519,7 +1519,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-20-2310r';
+var APP_VERSION='2026-12-20-2311r';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
