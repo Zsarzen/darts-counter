@@ -383,6 +383,11 @@ body[data-g=tgt] #tgk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
 .card .co.tgc b{background:var(--red)!important;font-size:30px!important;padding:4px 14px!important;letter-spacing:.02em}
 .rlab{display:grid;gap:4px;font-weight:600}
 .tgtile b{color:#fff}
+/* Peeking easter egg */
+#peek{position:absolute;z-index:-1;display:none;width:auto;pointer-events:none;transform:translateY(70%) rotate(-6deg);opacity:0;transition:transform .7s cubic-bezier(.3,1.6,.5,1),opacity .2s;transform-origin:50% 100%}
+#peek.flip{transform:translateY(70%) rotate(6deg)}
+#peek.up{transform:translateY(0) rotate(-6deg);opacity:1}
+#peek.flip.up{transform:translateY(0) rotate(6deg)}
 /* Settings gear: small, bottom right of the home screen */
 #toset{justify-self:end;margin-top:6px;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;border:1px solid #2a2a2a;background:#101010e6;color:#8a8a8a;display:grid;place-items:center;transition:transform .3s}
 #toset:active{transform:rotate(60deg) scale(.94);color:#fff}
@@ -532,7 +537,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
   </section>
 </div>
     <div id="ask"><div><p>Darts at a double?</p><small id="askwho"></small><div class="askb" id="askb"></div><button type="button" id="askundo">Undo turn</button></div></div>
-    <div id="win"><div><p id="wtx"></p><div id="wst"></div><div class="btns" id="wbtns"></div></div></div>
+    <div id="win"><img id="peek" alt="" aria-hidden="true"><div><p id="wtx"></p><div id="wst"></div><div class="btns" id="wbtns"></div></div></div>
 </main>
 
 <section class="band" id="stats"><div class="wrap">
@@ -866,6 +871,19 @@ function wakeSync(){const want=CFG.awake&&st&&st.view==='play'&&!document.hidden
   if(want&&!wlock&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{wlock=w;w.addEventListener('release',()=>{wlock=null})}).catch(()=>{});
   else if(!want&&wlock){wlock.release().catch(()=>{});wlock=null}}
 document.addEventListener('visibilitychange',()=>wakeSync());
+// Easter egg: one of two guys peeks over the end-of-match stats box
+function peekSync(){
+  const img=$('peek'),on=m&&m.champ!==null&&$('win').className==='show';
+  if(!on){img.classList.remove('up');img.style.display='none';return}
+  if(m.peek==null){m.peek=Math.floor(Math.random()*2)+(Math.random()<.5?0:2);save()} // 0/1 = guy, +2 = right side
+  const src='peek'+(m.peek%2+1)+'.webp';if(!img.src.endsWith(src))img.src=src;
+  requestAnimationFrame(()=>{const box=$('win').firstElementChild.nextElementSibling,r=box.getBoundingClientRect(),W=$('win').getBoundingClientRect();
+    const hh=Math.min(160,r.top-W.top+34);if(hh<80){img.style.display='none';return}
+    img.style.display='block';img.style.height=hh+'px';img.style.top=(r.top-W.top-hh+34)+'px';
+    const right=m.peek>=2;img.style.left=right?'':(r.left-W.left+18)+'px';img.style.right=right?(W.right-r.right+18)+'px':'';img.classList.toggle('flip',right);
+    if(!img.classList.contains('up'))setTimeout(()=>img.classList.add('up'),450)});
+}
+addEventListener('resize',()=>{if(m&&m.champ!==null)peekSync()});
 function goHome(){if(st.view==='home')return;slide(()=>{st.view='home';save();render()},true)}
 const MC=['#ffd23f','#4cc9f0','#ff7ab6','#b8f35b','#c77dff','#ff9f1c'];
 function bullTap(e){
@@ -938,7 +956,7 @@ function render(){
   if(asking){const t=m.turns[m.ask],fin=m.won===t.p&&m.ask===m.turns.length-1;
     $('askwho').textContent=m.players[t.p].name+(fin?' checked out '+t.pts:t.bust?' bust':' scored '+t.pts);
     $('askb').innerHTML=[0,1,2,3].map(n=>`<button type="button" data-dd="${n}"${fin&&n<1?' disabled':''}>${n}</button>`).join('')}
-  $('win').className=over&&!asking?'show':'';
+  $('win').className=over&&!asking?'show':'';peekSync();
   if(over){
     const w=m.players[m.won];
     $('wtx').textContent=w.name+(m.champ!==null?' wins the match!':(w.legs>=m.legs?' wins set '+m.setNo:' wins the leg'));
@@ -1623,7 +1641,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-21-0025';
+var APP_VERSION='2026-12-21-0025p';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
