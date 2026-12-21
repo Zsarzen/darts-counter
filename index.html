@@ -753,7 +753,7 @@ function commit(pts,darts){
     if(w.legs>=m.legs){w.sets++;if(w.sets>=m.sets)m.champ=p}
   }
   m.turns.push(t);m.pend=[];if(m.champ!==null)recordMatch();save();render();
-  if(!bust)celebrate(pts);
+  if(!bust)celebrate(pts,t.d);
 }
 function dart(s,mult){
   if(st.view!=='play'||m.won!==null||m.ask!=null)return;
@@ -887,10 +887,12 @@ function wakeSync(){const want=CFG.awake&&st&&st.view==='play'&&!document.hidden
   else if(!want&&wlock){wlock.release().catch(()=>{});wlock=null}}
 document.addEventListener('visibilitychange',()=>wakeSync());
 // Score celebrations (Arzén's idea): 26 and 180 with a guy peeking over the number, 81 = "TATA"
-const CELEB={26:{t:'26',img:'peek1.webp'},81:{t:'TATA'},180:{t:'180',img:'peek2.webp'}};
+// 26 and TATA need the exact darts (board or camera); typed totals can't tell, so only 180 shows for those
+const CELEB={26:{t:'26',img:'peek1.webp',d:'1,20,5'},81:{t:'TATA',d:'1,20,T20'},180:{t:'180',img:'peek2.webp'}};
 let celebT=null;
-function celebrate(pts){
-  const c=CELEB[pts];if(!c)return;const el=$('celeb'),img=el.querySelector('img');
+function celebrate(pts,d){
+  const c=CELEB[pts];if(!c)return;
+  if(c.d&&(!d||d.slice().sort().join()!==c.d.split(',').sort().join()))return;const el=$('celeb'),img=el.querySelector('img');
   el.querySelector('.ct').textContent=c.t;el.classList.toggle('tata',!c.img);
   img.style.display=c.img?'':'none';if(c.img)img.src=c.img;
   el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
@@ -1744,7 +1746,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-21-1345';
+var APP_VERSION='2026-12-21-1350';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
