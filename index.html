@@ -630,13 +630,21 @@ const fmtText=(s,l)=>s>1?`First to ${s} sets, and each set is first to ${l} leg$
 const OUTS=[...[20,16,18,12,10,8,19,17,15,14,13,11,9,7,6,5,4,3,2,1].map(s=>({l:'D'+s,v:2*s})),{l:'Bull',v:50}];
 const NUMS=[20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1];
 const SETS=[...NUMS.map(s=>({l:'T'+s,v:3*s})),{l:'25',v:25},...NUMS.map(s=>({l:String(s),v:s})),...OUTS];
+const DPREF=[16,20,8,18,12,10,14,4,6,2,19,17,15,13,11,9,7,5,3,1];
+const COC={};
 function checkout(r,k){
   if(r<=0||r>170||k<1)return '';
-  const outs=m.dbl?OUTS:CFG;
-  for(const o of outs)if(o.v===r)return o.l;
-  if(k>1)for(const a of SETS)for(const o of outs)if(a.v+o.v===r)return a.l+', '+o.l;
-  if(k>2)for(const a of SETS)for(const b of SETS)for(const o of outs)if(a.v+b.v+o.v===r)return a.l+', '+b.l+', '+o.l;
-  return '';
+  const key=r+'|'+k+'|'+(m.dbl?1:0);if(key in COC)return COC[key];
+  // Pick the easiest route: fewest darts, then good doubles (D16, D20, D8...), then singles over trebles to set up.
+  const outs=m.dbl?OUTS:SETS;
+  const fin=o=>m.dbl?(o.v===50?40:DPREF.indexOf(o.v/2)*3):0;
+  const set=a=>a.l==='Bull'?15:a.l==='25'?8:a.l[0]==='T'?6:a.l[0]==='D'?12:0;
+  let best=null,bc=1e9;
+  const tryR=(path,c)=>{if(c<bc){bc=c;best=path}};
+  for(const o of outs)if(o.v===r)tryR([o],1000+fin(o));
+  if(k>1)for(const a of SETS)for(const o of outs)if(a.v+o.v===r)tryR([a,o],2000+fin(o)+set(a)-a.v/1000);
+  if(!best&&k>2)for(const a of SETS)for(const b of SETS)for(const o of outs)if(a.v+b.v+o.v===r)tryR([a,b,o],3000+fin(o)+set(a)+set(b)-a.v/1000);
+  return COC[key]=best?best.map(x=>x.l).join(', '):'';
 }
 
 // ---- saved players (synced through the Claude account when available, always cached on this device)
@@ -1693,7 +1701,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-21-1128s';
+var APP_VERSION='2026-12-21-1115';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
