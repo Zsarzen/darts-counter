@@ -1076,7 +1076,9 @@ function start(d){
     bull:(x,y)=>{if(st.view!=='bull'||!m)return false;const bo=m.bo;if(bo.pts.length>=bo.who.length)return true;
       bo.pts.push({p:bo.who[bo.pts.length],x:+x.toFixed(1),y:+y.toFixed(1),d:Math.hypot(x,y)});save();render();return true},
     endTurn:()=>{if(!gOK()||!m.pend.length)return;atc()?atcCommit():tgm()?tgtCommit():commit(psum(),m.pend)},
-    playing:()=>!!(m&&st.view==='play')};
+    playing:()=>!!(m&&st.view==='play'),
+    // changes whenever a turn is finished (by the camera, a tap, the keypad, End turn, Undo) or a leg starts
+    turnId:()=>m?m.id+'/'+m.played+'/'+m.turns.length+'/'+(m.won===null?'p':'w'):''};
   window.claude?.hot?.snapshot?.(()=>{st.m=m;return st});
   render();
 }
@@ -1340,7 +1342,9 @@ plConnect();
   function watchStop(){clearInterval(wt);wt=0;ref=prev=null}
   /* Darts being pulled out one by one used to show up as new darts. clearing: darts were pulled out and
      the board isn't empty yet, so a dart disappearing is expected. base: the empty board. */
-  var clearing=false;
+  var clearing=false,camTid=null;
+  function turnSync(id){if(id===camTid)return;var first=camTid===null;camTid=id;if(first||!darts.length)return;
+    darts=[];clearing=true;checked=false;dHint('Turn over. Pull the darts out.');liveBar()}
   function overlap(a,b){var mk=new Uint8Array(DW*DH),c=0,i;for(i=0;i<b.length;i++)mk[b[i]]=1;for(i=0;i<a.length;i++)if(mk[a[i]])c++;return c/a.length}
   // did the change at these pixels take a dart away? (now looks like the empty board, the frame before did not)
   function removed(pix,rf,now,bs){var dr=0,dn=0;for(var i=0;i<pix.length;i++){var j=pix[i]*4;
@@ -1580,7 +1584,7 @@ plConnect();
     loadPJ(function(ok){if(!ok){sheet('host','Could not load the link helper. Check the internet connection.');return}if(!remote)return;
       if(rPeer)rPeer.destroy();rPeer=new Peer(PFX+rCode,popts);
       rPeer.on('open',function(){if(!lk.hidden)sheet('host')});
-      rPeer.on('connection',function(c){if(rConn)rConn.close();rConn=c;
+      rPeer.on('connection',function(c){if(rConn)rConn.close();rConn=c;sbTid=null;
         c.on('open',function(){liveBar();if(!lk.hidden){sheet('host','<b>Camera phone linked!</b>');setTimeout(function(){lk.hidden=true},1200)}});
         c.on('data',function(d){if(!d||!window.dartsGame)return;if(d.t==='dart')gameDart([d.s,d.m],d.x!=null?[d.x,d.y]:null);else if(d.t==='out')window.dartsGame.endTurn();liveBar()});
         c.on('close',function(){if(rConn===c)rConn=null;liveBar()})});
@@ -1599,7 +1603,7 @@ plConnect();
       cPeer.on('disconnected',function(){if(linked)try{cPeer.reconnect()}catch(e){}});
       cPeer.on('error',function(e){if(!linked)return;if(e.type==='peer-unavailable')hint('Can\'t find the scoreboard with code <b>'+cCode+'</b>. Check the code, and keep the scoreboard phone on its match. Trying again…');setTimeout(joinC,3000)})})}
   function joinC(){if(!linked||!cPeer||cPeer.disconnected||(cConn&&cConn.open))return;var c=cPeer.connect(PFX+cCode,{reliable:true});cConn=c;
-    c.on('open',function(){dHint()});c.on('data',function(m){if(m&&m.t==='fix')shotFix(darts[m.i],{by:'scoreboard',to:m.to})});c.on('close',function(){if(cConn===c)cConn=null;if(linked){dHint();setTimeout(joinC,2000)}})}
+    c.on('open',function(){dHint()});c.on('data',function(m){if(m&&m.t==='fix')shotFix(darts[m.i],{by:'scoreboard',to:m.to});else if(m&&m.t==='turn')turnSync(m.id)});c.on('close',function(){if(cConn===c)cConn=null;if(linked){dHint();setTimeout(joinC,2000)}})}
   function camUnlink(){linked=false;if(cPeer)cPeer.destroy();cPeer=cConn=null;$('clink').classList.remove('on');$('clink').textContent='Link phone';if(wl)try{wl.release()}catch(e){}dHint()}
   $('clink').onclick=function(){sheet('join')};
   // The turn's darts at the top of the score column: tap one to fix it with a number picker
@@ -1610,6 +1614,13 @@ plConnect();
   function liveBar(){var on=live||remote;lb.hidden=!on;if(!on||!window.dartsGame)return;var t=window.dartsGame.turn()||[];
     lb.innerHTML='<span>'+(remote?(rConn&&rConn.open?'Camera ✓':'Code '+rCode):'Camera')+'</span>'+(document.body.dataset.v==='bull'?'<span style="flex:1">Throw at the bull</span>':[0,1,2].map(function(i){var d=t[i];return '<button type="button" data-fx="'+i+'"'+(i>t.length?' disabled':'')+'>'+(d?(d[1]===0?'Miss':d[1]===3?'T'+d[0]:d[1]===2?(d[0]===25?'Bull':'D'+d[0]):d[0]):'–')+'</button>'}).join(''))+'<button type="button" class="lbcal" data-cal="1" aria-label="Line up the board" title="Line up the board"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg></button>'.replace('class="lbcal"',remote?'class="lbcal" hidden':'class="lbcal"')}
   setInterval(function(){if(live||remote)liveBar()},700);
+  /* Keep the camera in step with the scoreboard: when a turn is finished there (a dart typed or tapped in,
+     End turn, a checkout, Undo), the camera forgets the darts it saw and waits for them to be pulled out. */
+  var sbTid=null;
+  setInterval(function(){if(!window.dartsGame||!(live||remote))return;var id=window.dartsGame.turnId();
+    if(live){if(id!==camTid)turnSync(id);return}
+    if(id===sbTid)return;
+    if(rConn&&rConn.open)try{rConn.send({t:'turn',id:id});sbTid=id}catch(e){}},250);
   lb.addEventListener('click',function(e){if(e.target.closest('[data-cal]')){openCal();return}var b=e.target.closest('[data-fx]');if(!b||b.disabled)return;fixI=+b.dataset.fx;fixM=1;picker()});
   function openCal(){$('cam').classList.remove('mini');setMode('adj');setTimeout(function(){fit();findBoard()},0)} // full camera view, find the board again
   function picker(){fp.hidden=false;var t=window.dartsGame&&window.dartsGame.turn()||[],c=t[fixI];
