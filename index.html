@@ -1066,7 +1066,7 @@ plConnect();
 
 </script>
 <div id="cam" hidden>
-  <div class="ctop"><button type="button" id="camx" aria-label="Close camera" title="Close"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Camera set-up</h2><button type="button" id="clink">Link phone</button></div>
+  <div class="ctop"><button type="button" id="camx" aria-label="Close camera" title="Close"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Camera</h2><button type="button" id="cshots" hidden>Photos</button><button type="button" id="clink">Link phone</button></div>
   <div class="cstage"><div class="cbox" id="cbox"><video id="cvid" playsinline muted autoplay></video><canvas id="ccan"></canvas></div><p id="cmsg"></p></div>
   <p class="chint" id="chint"></p>
   <div class="czoom" id="czoom"><span>Zoom</span><button type="button" data-z="-1" aria-label="Zoom out">−</button><input type="range" id="czr" min="1" max="4" step="0.1" value="1" aria-label="Zoom"><button type="button" data-z="1" aria-label="Zoom in">+</button><b id="czv">1.0×</b></div>
@@ -1107,6 +1107,8 @@ plConnect();
 #linkp .lst{color:#b8b8b8;min-height:1.4em}
 #linkp input{font:700 40px Oswald,sans-serif;text-align:center;letter-spacing:.15em;background:#000;color:var(--cream);border:2px solid #444;border-radius:10px;padding:6px;width:100%}
 #clink{margin-left:auto;border-color:#555}
+#cshots{margin-left:auto;border-color:#555;padding-left:10px;padding-right:10px;white-space:nowrap}#clink{white-space:nowrap}#cshots:not([hidden])+#clink{margin-left:0}
+#cam .ctop h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #clink.on{background:var(--cream);color:#000;border-color:var(--cream)}
 #cam,#cam *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #cvid{pointer-events:none}
@@ -1293,14 +1295,63 @@ plConnect();
     var r=out?{big:true}:findDart(ref,f,DW,DH,roi);
     if(!r)return;
     if(!r.big&&darts.length>=3)r={big:true};
-    var sh=r.big?null:sharpTip(r);
+    var sh=r.big?null:sharpTip(r),snap=r.big?null:snapShot();
     setRef(f);
     if(r.big){var had=darts.length;darts=[];if(live&&window.dartsGame)window.dartsGame.endTurn();if(had)send({t:'out'}); // darts pulled out: the turn is over
       recheck();if(had&&!/moved/.test($('chint').textContent))dHint('Darts taken out. Throw again.');return}
     var d={rx:sh?sh.x:r.x/DK,ry:sh?sh.y:r.y/DK,ax:r.ax,ay:r.ay};place(d);darts.push(d);if(darts.length>3)darts=darts.slice(-3);dHint();
     var bb=ap(Hi,d.x,d.y),sm=toGame(bb[0],bb[1]);if(live&&window.dartsGame)gameDart(sm);send({t:'dart',s:sm[0],m:sm[1]});
+    if(snap)saveShot(snap,d,r,sm);
     liveBar();
   }
+  /* Test photos: every dart the camera reads is kept (before + after picture, where it was seen, what it scored,
+     and any fix made afterwards), so wrong darts can be sent for checking without screenshots. Last 40 kept. */
+  var SDB=null,shotN=0;
+  function sdb(cb){if(SDB){cb(SDB);return}if(!window.indexedDB)return;var q=indexedDB.open('darts-shots',1);
+    q.onupgradeneeded=function(){q.result.createObjectStore('shots',{keyPath:'id',autoIncrement:true})};
+    q.onsuccess=function(){SDB=q.result;cb(SDB)}}
+  function shotStore(mode,cb){sdb(function(db){var tx=db.transaction('shots',mode);cb(tx.objectStore('shots'),tx)})}
+  function shotCount(){shotStore('readonly',function(st){var q=st.count();q.onsuccess=function(){shotN=q.result;var b=$('cshots');b.hidden=!shotN;b.textContent='Photos ('+shotN+')'}})}
+  function snapShot(){if(!hiOk||!hiNow.length)return null;var i=(hiK+2)%3;
+    function cp(c){var o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.getContext('2d').drawImage(c,0,0);return o}
+    try{return {b:cp(hiRef[i]),a:cp(hiNow[i])}}catch(e){return null}}
+  function blobOf(c){return new Promise(function(res){c.toBlob(function(b){res(b)},'image/jpeg',.88)})}
+  function saveShot(snap,d,r,sm){var S=snap.a.width/can.width;
+    var rec={time:new Date().toISOString(),w:snap.a.width,h:snap.a.height,
+      cal:pts.map(function(p){return [p[0]*snap.a.width,p[1]*snap.a.height].map(Math.round)}),
+      rough:[r.x/DK*S,r.y/DK*S].map(Math.round),tip:[d.rx*S,d.ry*S].map(Math.round),placed:[d.x*S,d.y*S].map(Math.round),dir:[+r.ax.toFixed(3),+r.ay.toFixed(3)],
+      seen:d.l,sent:sm,fix:null};
+    Promise.all([blobOf(snap.b),blobOf(snap.a)]).then(function(bl){if(!bl[0]||!bl[1])return;rec.before=bl[0];rec.after=bl[1];
+      shotStore('readwrite',function(st,tx){var q=st.add(rec);q.onsuccess=function(){d.sid=q.result};
+        var c=st.getAllKeys();c.onsuccess=function(){var k=c.result;for(var i=0;i<k.length-40;i++)st.delete(k[i])};tx.oncomplete=shotCount})})}
+  function shotFix(d,fix){if(!d)return;var go=function(){if(d.sid==null)return;shotStore('readwrite',function(st){var q=st.get(d.sid);q.onsuccess=function(){var v=q.result;if(!v)return;v.fix=fix;st.put(v)}})};
+    if(d.sid!=null)go();else setTimeout(go,1500)}
+  // the photo set as one .zip file (no compression: the pictures are JPEGs already)
+  var CRC=(function(){var t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+  function crc32(u){var c=0xFFFFFFFF;for(var i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+  function zip(files){var parts=[],cen=[],off=0,enc=new TextEncoder();
+    files.forEach(function(f){var nm=enc.encode(f.name),u=f.data,cr=crc32(u),h=new DataView(new ArrayBuffer(30));
+      h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(8,0,true);h.setUint32(14,cr,true);h.setUint32(18,u.length,true);h.setUint32(22,u.length,true);h.setUint16(26,nm.length,true);
+      parts.push(h,nm,u);var c=new DataView(new ArrayBuffer(46));
+      c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint32(16,cr,true);c.setUint32(20,u.length,true);c.setUint32(24,u.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+      cen.push(c,nm);off+=30+nm.length+u.length});
+    var cs=cen.reduce(function(a,x){return a+x.byteLength},0),e=new DataView(new ArrayBuffer(22));
+    e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+    return new Blob(parts.concat(cen,[e]),{type:'application/zip'})}
+  function sendShots(){shotStore('readonly',function(st){var q=st.getAll();q.onsuccess=function(){var all=q.result;if(!all.length)return;
+    var b=$('cshots');b.textContent='Packing…';
+    Promise.all(all.map(function(v){return Promise.all([v.before.arrayBuffer(),v.after.arrayBuffer()])})).then(function(bufs){
+      var files=[],meta=[];all.forEach(function(v,i){var n=('00'+(i+1)).slice(-3);
+        files.push({name:n+'-before.jpg',data:new Uint8Array(bufs[i][0])},{name:n+'-after.jpg',data:new Uint8Array(bufs[i][1])});
+        var m={};for(var k in v)if(k!=='before'&&k!=='after')m[k]=v[k];m.n=n;meta.push(m)});
+      files.push({name:'darts.json',data:new TextEncoder().encode(JSON.stringify({app:APPV(),tip:tip,darts:meta},null,1))});
+      var name='darts-photos-'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.zip',blob=zip(files),file=new File([blob],name,{type:'application/zip'});
+      var done=function(){shotStore('readwrite',function(st,tx){all.forEach(function(v){st.delete(v.id)});tx.oncomplete=shotCount})};
+      if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Darts photos'}).then(done).catch(function(){shotCount()});
+      else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},60000);done()}
+    }).catch(function(){shotCount()})}})}
+  function APPV(){try{return APP_VERSION}catch(e){return ''}}
+  $('cshots').onclick=sendShots;shotCount();
   // Tip correction learned from the darts you drag into place: how far past (or short of) the seen tip the dart really is, in mm
   var TKEY='darts-tip-v2',tip=(function(){try{return JSON.parse(localStorage.getItem(TKEY))||{al:0,ac:0,n:0}}catch(e){return {al:0,ac:0,n:0}}})();
   function frame(d){ // board point of the seen tip, plus the dart's direction on the board (towards the tip) and its sideways direction
@@ -1462,7 +1513,7 @@ plConnect();
       cPeer.on('disconnected',function(){if(linked)try{cPeer.reconnect()}catch(e){}});
       cPeer.on('error',function(e){if(!linked)return;if(e.type==='peer-unavailable')hint('Can\'t find the scoreboard with code <b>'+cCode+'</b>. Check the code, and keep the scoreboard phone on its match. Trying again…');setTimeout(joinC,3000)})})}
   function joinC(){if(!linked||!cPeer||cPeer.disconnected||(cConn&&cConn.open))return;var c=cPeer.connect(PFX+cCode,{reliable:true});cConn=c;
-    c.on('open',function(){dHint()});c.on('close',function(){if(cConn===c)cConn=null;if(linked){dHint();setTimeout(joinC,2000)}})}
+    c.on('open',function(){dHint()});c.on('data',function(m){if(m&&m.t==='fix')shotFix(darts[m.i],{by:'scoreboard',to:m.to})});c.on('close',function(){if(cConn===c)cConn=null;if(linked){dHint();setTimeout(joinC,2000)}})}
   function camUnlink(){linked=false;if(cPeer)cPeer.destroy();cPeer=cConn=null;$('clink').classList.remove('on');$('clink').textContent='Link phone';if(wl)try{wl.release()}catch(e){}dHint()}
   $('clink').onclick=function(){sheet('join')};
   // The turn's darts at the top of the score column: tap one to fix it with a number picker
@@ -1483,7 +1534,8 @@ plConnect();
     if(b.dataset.fm){fixM=+b.dataset.fm;picker();return}
     if(b.dataset.fc){fp.hidden=true;return}
     if(b.dataset.fv!=null){var v=+b.dataset.fv,t=(window.dartsGame&&window.dartsGame.turn()||[]).slice();if(t.some(function(x){return !x}))t=t.filter(Boolean);
-      t[fixI]=v===0?[0,0]:[v,v===25?Math.min(fixM,2):fixM];t=t.filter(Boolean);window.dartsGame.setTurn(t);fp.hidden=true;liveBar()}});
+      t[fixI]=v===0?[0,0]:[v,v===25?Math.min(fixM,2):fixM];t=t.filter(Boolean);window.dartsGame.setTurn(t);fp.hidden=true;liveBar();
+      var fx={by:'picker',to:t[fixI]};if(live)shotFix(darts[fixI],fx);if(remote&&rConn&&rConn.open)try{rConn.send({t:'fix',i:fixI,to:fx.to})}catch(e){}}});
   new MutationObserver(function(){liveBar();if(live&&document.body.dataset.v!=='play')setLive(false)}).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   $('cbox').addEventListener('click',function(){if(live&&$('cam').classList.contains('mini')){$('cam').classList.remove('mini');setTimeout(fit,0)}});
 
@@ -1534,7 +1586,7 @@ plConnect();
   var ddrag=-1;
   can.addEventListener('pointermove',function(e){if(ddrag>=0){var p=evPt(e),d=darts[ddrag];if(!d)return;var x=(p[0]+dOff[0])*can.width,y=(p[1]+dOff[1])*can.height,b=ap(Hi,x,y);setPt(d,b[0],b[1]);dHint();return}
     if(drag<0)return;var p=evPt(e);pts[drag]=[Math.min(1,Math.max(0,p[0]+dOff[0])),Math.min(1,Math.max(0,p[1]+dOff[1]))];solve()});
-  function up(){if(ddrag>=0){var d=darts[ddrag];ddrag=-1;if(d){learn(d);dHint()}return}if(drag<0)return;drag=-1;store()}
+  function up(){if(ddrag>=0){var d=darts[ddrag];ddrag=-1;if(d){learn(d);dHint();var S=hiNow.length?hiNow[0].width/can.width:1;shotFix(d,{by:'drag',to:d.l,at:[d.x*S,d.y*S].map(Math.round)})}return}if(drag<0)return;drag=-1;store()}
   can.addEventListener('pointerup',up);can.addEventListener('pointercancel',up);
 
   function hint(h){$('chint').innerHTML=h}
@@ -1641,7 +1693,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-21-0024a';
+var APP_VERSION='2026-12-21-0935';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
