@@ -1276,7 +1276,8 @@ plConnect();
       for(var o=-W2;o<=W2;o++){var rx=Math.round(qx-uy*o),ry=Math.round(qy+ux*o);if(rx<1||ry<1||rx>=w-1||ry>=h-1)continue;var k2=ry*w+rx;if(!roi[k2])continue;var v=(d[k2-w-1]+d[k2-w]+d[k2-w+1]+d[k2-1]+d[k2]+d[k2+1]+d[k2+w-1]+d[k2+w]+d[k2+w+1])/9;if(v>mx){mx=v;mo=o}}
       if(mx>35){ext=st2;eo=off+mo;gap=0;if(free)off+=mo*.5}else if(++gap>(free?2:0))break}
     if(ext)off=eo;else off=0;
-    return {x:px+sg*ux*ext-uy*off,y:py+sg*uy*ext+ux*off,ax:sg*ux,ay:sg*uy,area:bestA};
+    var pix=new Int32Array(bestA),pk=0;for(i=0;i<n;i++)if(lab[i]===best)pix[pk++]=i;
+    return {x:px+sg*ux*ext-uy*off,y:py+sg*uy*ext+ux*off,ax:sg*ux,ay:sg*uy,area:bestA,pix:pix};
   }
 
   // Darts mode: watch the board, and each time it is still again, look for a new dart
@@ -1323,17 +1324,28 @@ plConnect();
   function watchStart(){
     DK=504/Math.max(can.width,can.height);DW=Math.round(can.width*DK);DH=Math.round(can.height*DK);pc.width=DW;pc.height=DH;
     makeRoi();
-    ref=prev=null;hiOk=false;still=0;checked=false;darts=[];clearInterval(wt);wt=setInterval(watch,200);dHint();
+    ref=prev=null;hiOk=false;still=0;checked=false;darts=[];clearing=false;base=null;clearInterval(wt);wt=setInterval(watch,200);dHint();
   }
   function makeRoi(){roi=new Uint8Array(DW*DH);for(var y=0;y<DH;y++)for(var x=0;x<DW;x++){var b=ap(Hi,(x+.5)/DK,(y+.5)/DK);if(Math.hypot(b[0],b[1])<240)roi[y*DW+x]=1}}
   // If the phone or its stand got bumped, find the board again by itself
   var lastCheck=Date.now();
   function recheck(){lastCheck=Date.now();var old=pts&&pts.map(function(p){return p.slice()}),q=false;try{q=autoCal()}catch(e){}
     pc.width=DW;pc.height=DH;if(q===false||q<.4){if(old){pts=old;solve();store()}}
+    // only move the dots if the picture really moved: the new fit has to be clearly better than the old dots
+    // (darts or a hand in the picture once pulled the fit 15 mm off at the top of the board)
+    else if(old&&Math.max.apply(null,pts.map(function(p,i){return Math.hypot((p[0]-old[i][0])*can.width,(p[1]-old[i][1])*can.height)}))>3&&q<autoCal.oldQ+.03){pts=old;solve();store()}
     makeRoi();ref=null;hiOk=false;prev=null;still=0;checked=false;
     var mv=old?Math.max.apply(null,pts.map(function(p,i){return Math.hypot((p[0]-old[i][0])*can.width,(p[1]-old[i][1])*can.height)})):0;
     if(mv>3){darts.forEach(place);dHint('The picture moved, so I lined the board up again.')}}
   function watchStop(){clearInterval(wt);wt=0;ref=prev=null}
+  /* Darts being pulled out one by one used to show up as new darts. clearing: darts were pulled out and
+     the board isn't empty yet, so a dart disappearing is expected. base: the empty board. */
+  var clearing=false;
+  function overlap(a,b){var mk=new Uint8Array(DW*DH),c=0,i;for(i=0;i<b.length;i++)mk[b[i]]=1;for(i=0;i<a.length;i++)if(mk[a[i]])c++;return c/a.length}
+  // did the change at these pixels take a dart away? (now looks like the empty board, the frame before did not)
+  function removed(pix,rf,now,bs){var dr=0,dn=0;for(var i=0;i<pix.length;i++){var j=pix[i]*4;
+      dr+=Math.abs(rf[j]-bs[j])+Math.abs(rf[j+1]-bs[j+1])+Math.abs(rf[j+2]-bs[j+2]);dn+=Math.abs(now[j]-bs[j])+Math.abs(now[j+1]-bs[j+1])+Math.abs(now[j+2]-bs[j+2])}
+    return dr/pix.length>40&&dn<dr*.5}
   function watch(){
     if(vid.readyState<2)return;var f=grab();
     if(prev){var mv=0,tot=0;for(var i=0;i<DW*DH;i+=3){if(!roi[i])continue;tot++;var j=i*4;if(Math.abs(f[j]-prev[j])+Math.abs(f[j+1]-prev[j+1])+Math.abs(f[j+2]-prev[j+2])>60)mv++}
@@ -1341,18 +1353,30 @@ plConnect();
     prev=f;
     if(still>=3&&!darts.length&&Date.now()-lastCheck>30000){recheck();return}
     if(still<3||checked)return;checked=true;
-    if(!ref){setRef(f);if(!darts.length)base=f;return}
+    if(!ref){setRef(f);if(!darts.length&&!clearing)base=f;return}
     // board back to how it was before the first dart (or a 4th change after 3 darts): the darts were pulled out
     var out=false;
     if(darts.length&&base){var ch=0,tt=0;for(var i=0;i<DW*DH;i+=3){if(!roi[i])continue;tt++;var j=i*4;if(Math.abs(f[j]-base[j])+Math.abs(f[j+1]-base[j+1])+Math.abs(f[j+2]-base[j+2])>60)ch++}out=ch<tt*.004}
+    // while darts are being pulled out: back to the empty board means done
+    if(clearing&&base){var ch2=0,tt2=0;for(var i=0;i<DW*DH;i+=3){if(!roi[i])continue;tt2++;var j=i*4;if(Math.abs(f[j]-base[j])+Math.abs(f[j+1]-base[j+1])+Math.abs(f[j+2]-base[j+2])>60)ch2++}
+      if(ch2<tt2*.004){clearing=false;setRef(f);base=f;return}}
     var r=out?{big:true}:findDart(ref,f,DW,DH,roi,function(x,y){return expDir(x/DK,y/DK)});
     if(!r)return;
+    if(!r.big&&r.pix){
+      // a dart was taken OUT (that spot now looks like the empty board again): not a new dart
+      var gone=base&&removed(r.pix,ref,f,base);
+      if(clearing){if(gone){setRef(f);return}clearing=false} // a real new dart: the next turn has started
+      else if(gone&&darts.length)r={big:true};                // pulling out has begun: the turn is over
+      else if(gone){setRef(f);return}
+      // the same dart as one already found (it settled or wobbled): not a new dart
+      else if(darts.some(function(o){return o.pix&&overlap(r.pix,o.pix)>.5})){setRef(f);return}
+    }
     if(!r.big&&darts.length>=3)r={big:true};
     var sh=r.big?null:sharpTip(r),snap=r.big?null:snapShot();
     setRef(f);
-    if(r.big){var had=darts.length;darts=[];if(live&&window.dartsGame)window.dartsGame.endTurn();if(had)send({t:'out'}); // darts pulled out: the turn is over
+    if(r.big){var had=darts.length;darts=[];if(had)clearing=true;if(live&&window.dartsGame)window.dartsGame.endTurn();if(had)send({t:'out'}); // darts pulled out: the turn is over
       recheck();if(had&&!/moved/.test($('chint').textContent))dHint('Darts taken out. Throw again.');return}
-    var d={rx:sh?sh.x:r.x/DK,ry:sh?sh.y:r.y/DK,ax:r.ax,ay:r.ay};place(d);darts.push(d);if(darts.length>3)darts=darts.slice(-3);dHint();
+    var d={rx:sh?sh.x:r.x/DK,ry:sh?sh.y:r.y/DK,ax:r.ax,ay:r.ay,pix:r.pix};place(d);darts.push(d);if(darts.length>3)darts=darts.slice(-3);dHint();
     var bb=ap(Hi,d.x,d.y),sm=toGame(bb[0],bb[1]);if(live&&window.dartsGame)gameDart(sm,bb);send({t:'dart',s:sm[0],m:sm[1],x:+bb[0].toFixed(1),y:+bb[1].toFixed(1)});
     if(snap)saveShot(snap,d,r,sm);
     liveBar();
@@ -1377,7 +1401,15 @@ plConnect();
     Promise.all([blobOf(snap.b),blobOf(snap.a)]).then(function(bl){if(!bl[0]||!bl[1])return;rec.before=bl[0];rec.after=bl[1];
       shotStore('readwrite',function(st,tx){var q=st.add(rec);q.onsuccess=function(){d.sid=q.result};
         var c=st.getAllKeys();c.onsuccess=function(){var k=c.result;for(var i=0;i<k.length-400;i++)st.delete(k[i])};tx.oncomplete=shotCount})})}
-  function shotFix(d,fix){if(!d)return;var go=function(){if(d.sid==null)return;shotStore('readwrite',function(st){var q=st.get(d.sid);q.onsuccess=function(){var v=q.result;if(!v)return;v.fix=fix;st.put(v)}})};
+  /* A number-picker fix like 20 -> T20 (same number, other ring) says the tip sits a little further or shorter
+     along the dart than seen: find the smallest shift along the dart that gives the fixed score, and learn it
+     like a drag. Fixes to another number are left alone (those are sideways mistakes). */
+  function learnFix(d,to){if(!d||!to||!to[1]||!Hi)return;var f=frame(d),cur=toGame(f.b[0]+tip.al*f.u[0]+tip.ac*f.v[0],f.b[1]+tip.al*f.u[1]+tip.ac*f.v[1]);
+    if(cur[0]!==to[0]||cur[1]===to[1])return;
+    for(var k=1;k<=24;k++)for(var sg=-1;sg<=1;sg+=2){var t=tip.al+sg*k*.25,g=toGame(f.b[0]+t*f.u[0]+tip.ac*f.v[0],f.b[1]+t*f.u[1]+tip.ac*f.v[1]);
+      if(g[0]===to[0]&&g[1]===to[1]){t+=sg*.75; // a little past the ring's edge, not on it
+        var n=Math.min(tip.n,9);tip={al:(tip.al*n+t)/(n+1),ac:tip.ac,n:tip.n+1};try{localStorage.setItem(TKEY,JSON.stringify(tip))}catch(e){}return}}}
+  function shotFix(d,fix){if(!d)return;if(fix&&fix.by!=='drag')learnFix(d,fix.to);var go=function(){if(d.sid==null)return;shotStore('readwrite',function(st){var q=st.get(d.sid);q.onsuccess=function(){var v=q.result;if(!v)return;v.fix=fix;st.put(v)}})};
     if(d.sid!=null)go();else setTimeout(go,1500)}
   // the photo set as one .zip file (no compression: the pictures are JPEGs already)
   var CRC=(function(){var t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -1502,6 +1534,7 @@ plConnect();
     if(pts){D=pts.map(function(p){return [p[0]*f.w,p[1]*f.h]});var cU=climb(f,4,1);if(cA>cU)D=DA} // also try from the dots as they are now
     }
     if(k2>k1){var r=k2/k1;D=D.map(function(p){return [p[0]*r,p[1]*r]});f=feats(Math.round(can.width*k2),Math.round(can.height*k2));}
+    var oh=pts&&homog([0,1,2,3].map(bp),pts.map(function(p){return [p[0]*f.w,p[1]*f.h]}));autoCal.oldQ=oh?tplScore(f,oh)/TPL.n:-9; // how well the dots fit before
     var fin=climb(f,2,.5);
     // Last step, for precision: find the real edges of the double and treble rings around the board and fit to all of them
     for(var it2=0;it2<3;it2++){var h0=homog([0,1,2,3].map(bp),D),E=edges(f,h0);if(E.length<40)break;var h1=lsq(E);if(!h1)break;
