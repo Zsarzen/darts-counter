@@ -463,6 +463,11 @@ body[data-v=stats] #menub{display:none}
   #bullbtns .bl li{min-height:30px;font-size:15px}
   #bullbtns .bact button{min-height:44px}
 }
+/* Discard the unfinished match */
+.cwrap{position:relative}
+.cwrap #cont{width:100%;padding-right:104px}
+#cdrop{position:absolute;right:12px;top:50%;margin-top:-22px;min-width:44px;height:44px;padding:0;border:0;border-radius:22px;background:#ffffff14;color:#cfcfcf;font-size:16px}
+#cdrop.sure{background:var(--red);color:#fff;padding:0 14px}
 /* Win screen: takes over the whole screen */
 #win{padding:0;background:#000}
 #win>div{width:min(520px,100%);height:100%;max-width:none;max-height:none;border:0;border-radius:0;background:radial-gradient(50% 24% at 50% 28%,#3d0b0e 0,#000 100%);display:flex;flex-direction:column;overflow:hidden;padding:max(20px,env(safe-area-inset-top,0px)) 20px max(20px,env(safe-area-inset-bottom,0px))}
@@ -602,7 +607,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
 </script>
 <section id="home" class="band"><canvas id="snow" aria-hidden="true"></canvas><div class="wrap">
   <div class="hhero"><svg id="hboard" viewBox="-205 -205 410 410" aria-hidden="true"></svg><div><h1>Darts</h1><p class="auto"><i class="rec" aria-hidden="true"></i>Auto counter</p></div></div>
-  <button type="button" id="cont" class="tile ctile"><small>Continue</small><b id="ctitle"></b><span id="cline"></span><i class="arr" aria-hidden="true">›</i></button>
+  <div class="cwrap" id="cwrap"><button type="button" id="cont" class="tile ctile"><small>Continue</small><b id="ctitle"></b><span id="cline"></span></button><button type="button" id="cdrop" aria-label="Discard this match">✕</button></div>
   <h2 class="hlab">Play</h2>
   <div class="tiles">
     <button type="button" class="tile big" data-go="501"><b>501</b><span>X01 · the classic</span></button>
@@ -1038,8 +1043,11 @@ function renderMenu(){
   $('mtitle').textContent=f.mode==='atc'?'Around the Clock':f.mode==='tgt'?'Random target':f.start;$('frounds').value=f.rounds||10;renderSteps();renderRing();
 }
 
+// ✕ on the Continue card: the first tap asks, the second one discards the unfinished match
+let dropT=0;
+function dropArm(on){clearTimeout(dropT);const b=$('cdrop');b.classList.toggle('sure',on);b.textContent=on?'Discard?':'✕';b.setAttribute('aria-label',on?'Tap again to discard this match':'Discard this match');if(on)dropT=setTimeout(()=>dropArm(false),4000)}
 function renderHome(){
-  const live=m&&m.champ===null;$('cont').style.display=live?'':'none';
+  const live=m&&m.champ===null;$('cwrap').style.display=live?'':'none';dropArm(false);
   if(live){$('ctitle').textContent=(m.mode==='atc'?atcName(m.ring):m.mode==='tgt'?'Random target':m.start)+(m.sets>1?' · Set '+m.setNo+', leg '+m.legNo:' · Leg '+m.legNo);
     $('cline').textContent=m.players.map((p,i)=>p.name+' '+(m.mode==='atc'?tLabel(hitsOf(i)):m.mode==='tgt'?tTot(i)+' hits':rem(i))).join('  ·  ')}
   const ps=Object.values(PL);let best=null;
@@ -1219,6 +1227,7 @@ function start(d){
     sdelArm=false;Object.keys(PL).forEach(plDelete);renderSettings()};
   $('home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goSetup(b.dataset.go)});
   $('cont').onclick=()=>slide(()=>{st.view=m.first===null?'bull':'play';save();render()});
+  $('cdrop').onclick=()=>{if(!$('cdrop').classList.contains('sure'))return dropArm(true);m=null;save();render()};
   // menu form
   $('plist').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined){const f=st.form,nm=e.target.value.trim(),id=(f.made||{})[+i],mp=id&&PL[id];f.names[+i]=e.target.value;
       if(mp&&!(mp.hist||[]).length){if(nm&&!savedBy(nm))plWrite({...mp,name:nm});else{plDelete(id);delete f.made[+i];if(f.keep)f.keep[+i]=nm?null:null}}   // follow the name while typing
@@ -2097,7 +2106,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-23-0000';
+var APP_VERSION='2026-12-23-0005';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
