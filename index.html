@@ -683,10 +683,10 @@ const psum=()=>m.pend.reduce((a,d)=>a+d.v,0);
 const atc=()=>m.mode==='atc';
 const seq=()=>m.bull?[...Array(20)].map((_,i)=>i+1).concat(25):[...Array(20)].map((_,i)=>i+1);
 const hitsOf=p=>m.turns.filter(t=>t.p===p).reduce((a,t)=>a+(t.hits||0),0);
-// m.ring: 0 = any ring counts, 2 = doubles only, 3 = trebles only. The bull has no treble, so there either part counts.
+// m.ring: 0 = any ring counts, 2 = doubles only, 3 = trebles only. With either, the bull finish needs the bullseye (50).
 const RING={2:['Doubles','D','double'],3:['Trebles','T','treble']};
 const tLabel=i=>{const s=seq();return i>=s.length?'Done':s[i]===25?'Bull':(m.ring?RING[m.ring][1]:'')+s[i]};
-const ringOK=(s,mult)=>mult>0&&(!m.ring||(s===25?m.ring===3||mult===2:mult===m.ring));
+const ringOK=(s,mult)=>mult>0&&(!m.ring||mult===(s===25?2:m.ring));
 const atcName=ring=>'Around the Clock'+(ring?' · '+RING[ring][0]:'');
 function atcDart(s,mult){
   const p=cur(),q=seq(),idx=hitsOf(p)+m.pend.filter(d=>d.hit).length;
@@ -968,7 +968,7 @@ function keepBtn(i){const b=document.querySelector(`[data-keep="${i}"]`);if(!b)r
 function renderSteps(){document.querySelectorAll('#mf [data-val]').forEach(b=>{const s=$(b.dataset.val);b.textContent=s.value;
   document.querySelectorAll(`#mf [data-for="${s.id}"]`).forEach(x=>{const n=s.selectedIndex+ +x.dataset.step;x.disabled=n<0||n>=s.options.length})})}
 function renderRing(){const k=st.form.ring||0;document.querySelectorAll('#fring [data-ring]').forEach(b=>{const on=+b.dataset.ring===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-  $('ringd').textContent=k?'Only the '+RING[k][2]+' ring':'Any ring counts';$('bulld').textContent=k===2?'Hit the bullseye (50) after D20 to win':'Hit the bull after '+(k?'T':'')+'20 to win'}
+  $('ringd').textContent=k?'Only the '+RING[k][2]+' ring':'Any ring counts';$('bulld').textContent=k?'Hit the bullseye (50) after '+RING[k][1]+'20 to win':'Hit the bull after 20 to win'}
 function renderMenu(){
   const f=st.form;
   $('plist').innerHTML=f.names.map((nm,i)=>`<div class="pl"><input type="text" id="n${i}" data-i="${i}" maxlength="20" placeholder="Player ${i+1}" aria-label="Player ${i+1} name" value="${esc(nm)}"><button type="button" class="keep" data-keep="${i}" aria-pressed="false"></button>${f.names.length>1?`<button type="button" class="rmx" data-rm="${i}" aria-label="Remove player ${i+1}" title="Remove">✕</button>`:''}</div>`).join('');
@@ -2016,7 +2016,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-22-2305';
+var APP_VERSION='2026-12-22-2306';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
