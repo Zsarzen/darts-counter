@@ -1070,7 +1070,7 @@ function render(){
       <div class="rm">${rr}</div>
       <div class="co${on&&TT?' tgc':''}">${on&&TT?`<span>Target</span><b>${TGL(TT)}</b>`:co?'<span>Checkout</span>'+co.split(', ').map(x=>`<b>${x}</b>`).join(''):''}</div></div>`;
   }).join('');
-  for(let i=0;i<3;i++){const d=m.pend[i];$('s'+i).textContent=d?d.l:'–';$('s'+i).className='slot'+(d?' on':'')}
+  for(let i=0;i<3;i++){const d=m.pend[i];$('s'+i).textContent=d?d.l:'–';$('s'+i).className='slot'+(d?' on':'')+(d&&d.sm&&d.sm[2]?' uns':'')}
   const over=m.won!==null;
   const asking=m.ask!=null&&m.turns[m.ask];
   $('ask').className=asking?'show':'';
@@ -1176,10 +1176,10 @@ function start(d){
   window.dartsGame={dart:(s,mu)=>dart(s,mu),pending:()=>gOK()?m.pend.length:-1,
     turn:()=>gOK()?m.pend.map(d=>d.sm||null):null,
     setTurn:list=>{if(!gOK())return;const keep=m.pend;m.pend=[];
-      for(const [s,mu] of list.slice(0,3)){const l=mu===0?'Miss':mu===3?'T'+s:mu===2?(s===25?'Bull':'D'+s):String(s);
-        if(tgm()){const t=tgtOf(tRound());m.pend.push({l,hit:mu>0&&s===t.s&&mu===t.mu,v:0,sm:[s,mu]})}
-        else if(atc()){const q=seq(),idx=hitsOf(cur())+m.pend.filter(d=>d.hit).length;m.pend.push({l,hit:mu>0&&s===q[idx],v:0,sm:[s,mu]})}
-        else{const rb=rem(cur())-psum();m.pend.push({v:s*mu,l,dbl:mu===2,atD:m.dbl&&(rb===50||(rb>=2&&rb<=40&&rb%2===0)),sm:[s,mu]})}}
+      for(const [s,mu,un] of list.slice(0,3)){const sm=un?[s,mu,1]:[s,mu];const l=mu===0?'Miss':mu===3?'T'+s:mu===2?(s===25?'Bull':'D'+s):String(s);
+        if(tgm()){const t=tgtOf(tRound());m.pend.push({l,hit:mu>0&&s===t.s&&mu===t.mu,v:0,sm})}
+        else if(atc()){const q=seq(),idx=hitsOf(cur())+m.pend.filter(d=>d.hit).length;m.pend.push({l,hit:mu>0&&s===q[idx],v:0,sm})}
+        else{const rb=rem(cur())-psum();m.pend.push({v:s*mu,l,dbl:mu===2,atD:m.dbl&&(rb===50||(rb>=2&&rb<=40&&rb%2===0)),sm})}}
       // checked out: end the leg straight away instead of waiting for the darts to be pulled out
       if(!tgm()&&!atc()&&m.pend.length&&rem(cur())===psum()&&(!m.dbl||m.pend.at(-1).dbl)){commit(psum(),m.pend);return}
       save();render()},
@@ -1218,6 +1218,9 @@ plConnect();
 #livebar[hidden]{display:none}
 #livebar span{font:700 14px Oswald,sans-serif;color:#b8b8b8;text-transform:uppercase}
 #livebar button{flex:1;font:700 24px Oswald,sans-serif;min-height:52px;border-color:#333;background:#101010;color:var(--cream)}
+#livebar button.uns,.slot.on.uns{background:#ffc400;color:#000;border-color:#ffc400}
+#livebar .lbw{flex:2;color:var(--cream);font-size:17px}
+#livebar [data-emp]{font-size:18px}
 #livebar small{display:none}
 #livebar .lbcal{flex:none;width:52px;padding:0;font-size:0}
 #fixp{position:fixed;inset:0;z-index:22;background:rgba(0,0,0,.7);display:flex;align-items:flex-start;justify-content:center;padding:calc(max(12px,env(safe-area-inset-top,0px)) + 8px) 10px 10px}
@@ -1401,7 +1404,7 @@ plConnect();
       if(mx>35){ext=st2;eo=off+mo;gap=0;if(free)off+=mo*.5}else if(++gap>(free?2:0))break}
     if(ext)off=eo;else off=0;
     var pix=new Int32Array(bestA),pk=0;for(i=0;i<n;i++)if(lab[i]===best)pix[pk++]=i;
-    return {x:px+sg*ux*ext-uy*off,y:py+sg*uy*ext+ux*off,ax:sg*ux,ay:sg*uy,area:bestA,pix:pix};
+    return {x:px+sg*ux*ext-uy*off,y:py+sg*uy*ext+ux*off,ax:sg*ux,ay:sg*uy,area:bestA,pix:pix,free:free};
   }
 
   // Darts mode: watch the board, and each time it is still again, look for a new dart
@@ -1448,7 +1451,7 @@ plConnect();
   function watchStart(){
     DK=504/Math.max(can.width,can.height);DW=Math.round(can.width*DK);DH=Math.round(can.height*DK);pc.width=DW;pc.height=DH;
     makeRoi();
-    ref=prev=null;hiOk=false;still=0;checked=false;darts=[];clearing=false;base=null;clearInterval(wt);wt=setInterval(watch,200);dHint();
+    ref=prev=null;hiOk=false;still=0;checked=false;darts=[];clearing=false;base=null;needEmpty=true;waiting=false;clearInterval(wt);wt=setInterval(watch,200);dHint();
   }
   function makeRoi(){roi=new Uint8Array(DW*DH);for(var y=0;y<DH;y++)for(var x=0;x<DW;x++){var b=ap(Hi,(x+.5)/DK,(y+.5)/DK);if(Math.hypot(b[0],b[1])<240)roi[y*DW+x]=1}}
   // If the phone or its stand got bumped, find the board again by itself
@@ -1461,7 +1464,7 @@ plConnect();
     makeRoi();ref=null;hiOk=false;prev=null;still=0;checked=false;
     var mv=old?Math.max.apply(null,pts.map(function(p,i){return Math.hypot((p[0]-old[i][0])*can.width,(p[1]-old[i][1])*can.height)})):0;
     if(mv>3){darts.forEach(place);dHint('The picture moved, so I lined the board up again.')}}
-  function watchStop(){clearInterval(wt);wt=0;ref=prev=null}
+  function watchStop(){clearInterval(wt);wt=0;ref=prev=null;setWait(false)}
   /* Darts being pulled out one by one used to show up as new darts. clearing: darts were pulled out and
      the board isn't empty yet, so a dart disappearing is expected. base: the empty board. */
   var clearing=false,camTid=null;
@@ -1472,6 +1475,41 @@ plConnect();
   function removed(pix,rf,now,bs){var dr=0,dn=0;for(var i=0;i<pix.length;i++){var j=pix[i]*4;
       dr+=Math.abs(rf[j]-bs[j])+Math.abs(rf[j+1]-bs[j+1])+Math.abs(rf[j+2]-bs[j+2]);dn+=Math.abs(now[j]-bs[j])+Math.abs(now[j+1]-bs[j+1])+Math.abs(now[j+2]-bs[j+2])}
     return dr/pix.length>40&&dn<dr*.5}
+  /* Is the board empty? Compares the black and cream fields with their own usual colour (as a smooth plane, the
+     light is uneven) and returns the size of the biggest patch that differs, in 2 mm steps squared. f: small RGBA frame,
+     K: small px per canvas px. On our test pictures an empty board gave at most 13; 124 of 140 with darts gave more
+     than 16 (the rest had only a tip on the board). */
+  function boardOdd(f,w,h,K){
+    var R=164,st=2,P=[[],[]],i,k;
+    var X=[],Y=[],C=[],G=Math.floor(R/st),W=2*G+1,idx=new Int32Array(W*W).fill(-1);
+    for(var gy=-G;gy<=G;gy++)for(var gx=-G;gx<=G;gx++){var x=gx*st,y=gy*st,r=Math.hypot(x,y);if(r>168||r<35)continue;
+      var a=(Math.atan2(y,x)*180/Math.PI+90+9+720)%360,s=Math.floor(a/18),da=Math.abs(a-s*18-9),edge=(9-da)*Math.PI/180*r;if(edge<4.5)continue;
+      if(r>=94&&(r<=112||r>=157))continue;var cls=s%2;
+      var ip=ap(H,x,y),px=Math.round(ip[0]*K),py=Math.round(ip[1]*K);if(px<0||py<0||px>=w||py>=h)continue;
+      var j=(py*w+px)*4;idx[(gy+G)*W+gx+G]=X.length;P[cls].push(X.length);X.push(x/170);Y.push(y/170);C.push([f[j],f[j+1],f[j+2]])}
+    var bad=new Uint8Array(X.length);
+    for(k=0;k<2;k++){var L=P[k],use=L.slice(),co=null;if(L.length<12)continue;
+      for(var it=0;it<4;it++){ // colour of this kind of field as a plane over the board (light is uneven), outliers dropped
+        var S=[0,0,0,0,0,0],B=[[0,0,0],[0,0,0],[0,0,0]];
+        use.forEach(function(p){var u=X[p],v=Y[p];S[0]++;S[1]+=u;S[2]+=v;S[3]+=u*u;S[4]+=u*v;S[5]+=v*v;for(var c=0;c<3;c++){B[c][0]+=C[p][c];B[c][1]+=C[p][c]*u;B[c][2]+=C[p][c]*v}});
+        var a0=S[0],b0=S[1],c0=S[2],d0=S[3],e0=S[4],f0=S[5],D=a0*(d0*f0-e0*e0)-b0*(b0*f0-e0*c0)+c0*(b0*e0-d0*c0);if(Math.abs(D)<1e-9)break;
+        co=B.map(function(q){return [(q[0]*(d0*f0-e0*e0)-b0*(q[1]*f0-e0*q[2])+c0*(q[1]*e0-d0*q[2]))/D,(a0*(q[1]*f0-e0*q[2])-q[0]*(b0*f0-e0*c0)+c0*(b0*q[2]-q[1]*c0))/D,(a0*(d0*q[2]-q[1]*e0)-b0*(b0*q[2]-q[1]*c0)+q[0]*(b0*e0-d0*c0))/D]});
+        var rs=L.map(function(p){var s=0;for(var c=0;c<3;c++)s+=Math.abs(C[p][c]-co[c][0]-co[c][1]*X[p]-co[c][2]*Y[p]);return s}),md=rs.slice().sort(function(p,q){return p-q})[rs.length>>1],lim=Math.max(20,md*2.5);
+        use=L.filter(function(p,q){return rs[q]<lim})}
+      L.forEach(function(p,q){if(rs[q]>Math.max(100,md*4))bad[p]=1})}
+    // biggest connected patch (gaps at the wires bridged)
+    var seen=new Uint8Array(W*W),best=0,GAP=3;
+    for(i=0;i<W*W;i++){var p0=idx[i];if(p0<0||!bad[p0]||seen[i])continue;var q=[i],n=0;seen[i]=1;
+      while(q.length){var c=q.pop();n++;var cx=c%W,cy=(c/W)|0;for(var dy=-GAP;dy<=GAP;dy++)for(var dx=-GAP;dx<=GAP;dx++){var nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=W)continue;var t=ny*W+nx;if(!seen[t]&&idx[t]>=0&&bad[idx[t]]){seen[t]=1;q.push(t)}}}
+      if(n>best)best=n}
+    return best}
+  var needEmpty=false,waiting=false,remWait=false;
+  function setWait(on){if(on===waiting)return;waiting=on;dHint();liveBar();send({t:'empty',wait:on?1:0})}
+  function startAnyway(){needEmpty=false;setWait(false);checked=false}
+  // Unsure: would the score change if the tip were a little further along the dart, or a little to the side?
+  function unsure(d,r,sh){if(!sh||r.free)return true;
+    var b=ap(Hi,d.x,d.y),f=frame(d),s=toGame(b[0],b[1]);
+    return [[-2,0],[1.5,0],[3,0],[0,1.5],[0,-1.5]].some(function(m){var g=toGame(b[0]+m[0]*f.u[0]+m[1]*f.v[0],b[1]+m[0]*f.u[1]+m[1]*f.v[1]);return g[0]!==s[0]||g[1]!==s[1]})}
   function watch(){
     if(vid.readyState<2)return;var f=grab();
     if(prev){var mv=0,tot=0;for(var i=0;i<DW*DH;i+=3){if(!roi[i])continue;tot++;var j=i*4;if(Math.abs(f[j]-prev[j])+Math.abs(f[j+1]-prev[j+1])+Math.abs(f[j+2]-prev[j+2])>60)mv++}
@@ -1479,7 +1517,9 @@ plConnect();
     prev=f;
     if(still>=3&&!darts.length&&Date.now()-lastCheck>30000){recheck();return}
     if(still<3||checked)return;checked=true;
-    if(!ref){setRef(f);if(!darts.length&&!clearing)base=f;return}
+    if(!ref){var odd=needEmpty||(!darts.length&&!clearing)?boardOdd(f,DW,DH,DK)>16:false;
+      if(needEmpty){if(odd){setWait(true);still=0;checked=false;return}needEmpty=false;setWait(false)} // darts still in: ask, and look again
+      setRef(f);if(!darts.length&&!clearing&&(!odd||!base))base=f;return}
     // board back to how it was before the first dart (or a 4th change after 3 darts): the darts were pulled out
     var out=false;
     if(darts.length&&base){var ch=0,tt=0;for(var i=0;i<DW*DH;i+=3){if(!roi[i])continue;tt++;var j=i*4;if(Math.abs(f[j]-base[j])+Math.abs(f[j+1]-base[j+1])+Math.abs(f[j+2]-base[j+2])>60)ch++}out=ch<tt*.004}
@@ -1503,8 +1543,8 @@ plConnect();
     if(r.big){var had=darts.length;darts=[];if(had)clearing=true;if(live&&window.dartsGame)window.dartsGame.endTurn();if(had)send({t:'out'}); // darts pulled out: the turn is over
       recheck();if(had&&!/moved/.test($('chint').textContent))dHint('Darts taken out. Throw again.');return}
     var d={rx:sh?sh.x:r.x/DK,ry:sh?sh.y:r.y/DK,ax:r.ax,ay:r.ay,pix:r.pix};place(d);darts.push(d);if(darts.length>3)darts=darts.slice(-3);dHint();
-    var bb=ap(Hi,d.x,d.y),sm=toGame(bb[0],bb[1]);if(live&&window.dartsGame)gameDart(sm,bb);send({t:'dart',s:sm[0],m:sm[1],x:+bb[0].toFixed(1),y:+bb[1].toFixed(1)});
-    if(snap)saveShot(snap,d,r,sm);
+    var bb=ap(Hi,d.x,d.y),sm=toGame(bb[0],bb[1]),un=unsure(d,r,sh)?1:0;if(live&&window.dartsGame)gameDart(sm.concat(un),bb);send({t:'dart',s:sm[0],m:sm[1],u:un,x:+bb[0].toFixed(1),y:+bb[1].toFixed(1)});
+    if(snap)saveShot(snap,d,r,sm,un);
     liveBar();
   }
   /* Test photos: every dart the camera reads is kept (before + after picture, where it was seen, what it scored,
@@ -1519,11 +1559,11 @@ plConnect();
     function cp(c){var o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.getContext('2d').drawImage(c,0,0);return o}
     try{return {b:cp(hiRef[i]),a:cp(hiNow[i])}}catch(e){return null}}
   function blobOf(c){return new Promise(function(res){c.toBlob(function(b){res(b)},'image/jpeg',.88)})}
-  function saveShot(snap,d,r,sm){var S=snap.a.width/can.width;
+  function saveShot(snap,d,r,sm,un){var S=snap.a.width/can.width;
     var rec={time:new Date().toISOString(),w:snap.a.width,h:snap.a.height,
       cal:pts.map(function(p){return [p[0]*snap.a.width,p[1]*snap.a.height].map(Math.round)}),
       rough:[r.x/DK*S,r.y/DK*S].map(Math.round),tip:[d.rx*S,d.ry*S].map(Math.round),placed:[d.x*S,d.y*S].map(Math.round),dir:[+r.ax.toFixed(3),+r.ay.toFixed(3)],
-      seen:d.l,sent:sm,fix:null};
+      seen:d.l,sent:sm,unsure:!!un,fix:null};
     Promise.all([blobOf(snap.b),blobOf(snap.a)]).then(function(bl){if(!bl[0]||!bl[1])return;rec.before=bl[0];rec.after=bl[1];
       shotStore('readwrite',function(st,tx){var q=st.add(rec);q.onsuccess=function(){d.sid=q.result};
         var c=st.getAllKeys();c.onsuccess=function(){var k=c.result;for(var i=0;i<k.length-400;i++)st.delete(k[i])};tx.oncomplete=shotCount})})}
@@ -1617,6 +1657,7 @@ plConnect();
   }
   function dHint(msg){
     if(mode!=='darts')return;
+    if(waiting){hint('<b>Take all the darts out first.</b> The camera needs to see the empty board once. <button type="button" data-emp="1">It is empty, start</button>');return}
     if(msg){hint(msg);return}
     if(linked&&!darts.length){hint((cConn&&cConn.open?'<b>Linked to the scoreboard.</b> ':'Connecting to the scoreboard… ')+'Throw a dart and keep out of the picture until it shows up.');return}
     if(!darts.length){hint('Watching the board. <b>Throw a dart</b> and keep out of the picture until it shows up here.');return}
@@ -1749,8 +1790,8 @@ plConnect();
       rPeer.on('open',function(){if(!lk.hidden)sheet('host')});
       rPeer.on('connection',function(c){if(rConn)rConn.close();rConn=c;sbTid=null;
         c.on('open',function(){liveBar();if(!lk.hidden){sheet('host','<b>Camera phone linked!</b>');setTimeout(function(){lk.hidden=true},1200)}});
-        c.on('data',function(d){if(!d||!window.dartsGame)return;if(d.t==='dart')gameDart([d.s,d.m],d.x!=null?[d.x,d.y]:null);else if(d.t==='out')window.dartsGame.endTurn();liveBar()});
-        c.on('close',function(){if(rConn===c)rConn=null;liveBar()})});
+        c.on('data',function(d){if(!d||!window.dartsGame)return;if(d.t==='dart')gameDart([d.s,d.m,d.u?1:0],d.x!=null?[d.x,d.y]:null);else if(d.t==='empty')remWait=!!d.wait;else if(d.t==='out')window.dartsGame.endTurn();liveBar()});
+        c.on('close',function(){if(rConn===c){rConn=null;remWait=false}liveBar()})});
       rPeer.on('disconnected',function(){if(remote)try{rPeer.reconnect()}catch(e){}});
       rPeer.on('error',function(e){if(e.type==='unavailable-id'){hostStart();return}if(!lk.hidden)sheet('host','Connection problem ('+e.type+'). Trying again…');setTimeout(function(){if(remote&&rPeer&&rPeer.disconnected)try{rPeer.reconnect()}catch(x){}},3000)})})}
   function hostStop(){remote=false;cb.classList.remove('on');if(rPeer)rPeer.destroy();rPeer=rConn=null;lk.hidden=true;liveBar()}
@@ -1766,7 +1807,7 @@ plConnect();
       cPeer.on('disconnected',function(){if(linked)try{cPeer.reconnect()}catch(e){}});
       cPeer.on('error',function(e){if(!linked)return;if(e.type==='peer-unavailable')hint('Can\'t find the scoreboard with code <b>'+cCode+'</b>. Check the code, and keep the scoreboard phone on its match. Trying again…');setTimeout(joinC,3000)})})}
   function joinC(){if(!linked||!cPeer||cPeer.disconnected||(cConn&&cConn.open))return;var c=cPeer.connect(PFX+cCode,{reliable:true});cConn=c;
-    c.on('open',function(){dHint()});c.on('data',function(m){if(m&&m.t==='fix')shotFix(darts[m.i],{by:'scoreboard',to:m.to});else if(m&&m.t==='turn')turnSync(m.id)});c.on('close',function(){if(cConn===c)cConn=null;if(linked){dHint();setTimeout(joinC,2000)}})}
+    c.on('open',function(){dHint();send({t:'empty',wait:waiting?1:0})});c.on('data',function(m){if(m&&m.t==='fix')shotFix(darts[m.i],{by:'scoreboard',to:m.to});else if(m&&m.t==='turn')turnSync(m.id);else if(m&&m.t==='go')startAnyway()});c.on('close',function(){if(cConn===c)cConn=null;if(linked){dHint();setTimeout(joinC,2000)}})}
   function camUnlink(){linked=false;if(cPeer)cPeer.destroy();cPeer=cConn=null;$('clink').classList.remove('on');$('clink').textContent='Link phone';if(wl)try{wl.release()}catch(e){}dHint()}
   $('clink').onclick=function(){sheet('join')};
   // The turn's darts at the top of the score column: tap one to fix it with a number picker
@@ -1775,7 +1816,7 @@ plConnect();
   var fp=document.createElement('div');fp.id='fixp';fp.hidden=true;document.body.appendChild(fp);
   var fixI=-1,fixM=1;
   function liveBar(){var on=live||remote;lb.hidden=!on;if(!on||!window.dartsGame)return;var t=window.dartsGame.turn()||[];
-    lb.innerHTML='<span>'+(remote?(rConn&&rConn.open?'Camera ✓':'Code '+rCode):'Camera')+'</span>'+(document.body.dataset.v==='bull'?'<span style="flex:1">Throw at the bull</span>':[0,1,2].map(function(i){var d=t[i];return '<button type="button" data-fx="'+i+'"'+(i>t.length?' disabled':'')+'>'+(d?(d[1]===0?'Miss':d[1]===3?'T'+d[0]:d[1]===2?(d[0]===25?'Bull':'D'+d[0]):d[0]):'–')+'</button>'}).join(''))+'<button type="button" class="lbcal" data-cal="1" aria-label="Line up the board" title="Line up the board"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg></button>'.replace('class="lbcal"',remote?'class="lbcal" hidden':'class="lbcal"')}
+    lb.innerHTML='<span>'+(remote?(rConn&&rConn.open?'Camera ✓':'Code '+rCode):'Camera')+'</span>'+((remote?remWait:waiting)?'<span class="lbw">Take all darts out first</span><button type="button" data-emp="1">It\'s empty</button>':document.body.dataset.v==='bull'?'<span style="flex:1">Throw at the bull</span>':[0,1,2].map(function(i){var d=t[i];return '<button type="button"'+(d&&d[2]?' class="uns" title="Not sure: check this dart"':'')+' data-fx="'+i+'"'+(i>t.length?' disabled':'')+'>'+(d?(d[1]===0?'Miss':d[1]===3?'T'+d[0]:d[1]===2?(d[0]===25?'Bull':'D'+d[0]):d[0]):'–')+'</button>'}).join(''))+'<button type="button" class="lbcal" data-cal="1" aria-label="Line up the board" title="Line up the board"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg></button>'.replace('class="lbcal"',remote?'class="lbcal" hidden':'class="lbcal"')}
   setInterval(function(){if(live||remote)liveBar()},700);
   /* Keep the camera in step with the scoreboard: when a turn is finished there (a dart typed or tapped in,
      End turn, a checkout, Undo), the camera forgets the darts it saw and waits for them to be pulled out. */
@@ -1784,7 +1825,8 @@ plConnect();
     if(live){if(id!==camTid)turnSync(id);return}
     if(id===sbTid)return;
     if(rConn&&rConn.open)try{rConn.send({t:'turn',id:id});sbTid=id}catch(e){}},250);
-  lb.addEventListener('click',function(e){if(e.target.closest('[data-cal]')){openCal();return}var b=e.target.closest('[data-fx]');if(!b||b.disabled)return;fixI=+b.dataset.fx;fixM=1;picker()});
+  $('chint').addEventListener('click',function(e){if(e.target.closest('[data-emp]'))startAnyway()});
+  lb.addEventListener('click',function(e){if(e.target.closest('[data-emp]')){if(remote){remWait=false;if(rConn&&rConn.open)try{rConn.send({t:'go'})}catch(x){}liveBar()}else startAnyway();return}if(e.target.closest('[data-cal]')){openCal();return}var b=e.target.closest('[data-fx]');if(!b||b.disabled)return;fixI=+b.dataset.fx;fixM=1;picker()});
   function openCal(){$('cam').classList.remove('mini');setMode('adj');setTimeout(function(){fit();findBoard()},0)} // full camera view, find the board again
   function picker(){fp.hidden=false;var t=window.dartsGame&&window.dartsGame.turn()||[],c=t[fixI];
     fp.innerHTML='<div><p>Dart '+(fixI+1)+(c?' was <b>'+lb.querySelectorAll('[data-fx]')[fixI].textContent+'</b>':'')+'</p><div class="fseg">'+[['Single',1],['Double',2],['Treble',3]].map(function(x){return '<button type="button" data-fm="'+x[1]+'"'+(fixM===x[1]?' class="on"':'')+'>'+x[0]+'</button>'}).join('')+'</div>'+
@@ -1953,7 +1995,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-22-2110';
+var APP_VERSION='2026-12-22-2235';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
