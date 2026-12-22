@@ -463,6 +463,8 @@ body[data-v=stats] #menub{display:none}
   #bullbtns .bl li{min-height:30px;font-size:15px}
   #bullbtns .bact button{min-height:44px}
 }
+/* Around the Clock: doubles / trebles */
+#hitb{min-width:112px;font:700 20px Oswald,sans-serif}
 /* Random target */
 #tgk{display:none}
 body[data-g=tgt] #keys,body[data-g=tgt] #disp,body[data-g=tgt] .kp>label{display:none}
@@ -602,7 +604,8 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
       <fieldset><legend>Rules</legend>
         <div class="grp">
           <label class="orow x01only"><span>Double Out<small>Finish the leg on a double</small></span><input type="checkbox" class="sw" id="fdbl"></label>
-          <label class="orow atconly"><span>Bull finish<small>Hit the bull after 20 to win</small></span><input type="checkbox" class="sw" id="fatcb"></label>
+          <div class="orow atconly"><span>Hit<small id="ringd"></small></span><div class="sseg" id="fring"><button type="button" data-ring="0">Any</button><button type="button" data-ring="2">Doubles</button><button type="button" data-ring="3">Trebles</button></div></div>
+          <label class="orow atconly"><span>Bull finish<small id="bulld"></small></span><input type="checkbox" class="sw" id="fatcb"></label>
           <label class="orow"><span>Bull-off<small>Closest to the bull starts</small></span><input type="checkbox" class="sw" id="fbull"></label>
         </div></fieldset>
       <button type="submit" class="go">Start match</button>
@@ -621,7 +624,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
     <svg id="board" viewBox="-205 -205 410 410" role="img" aria-label="Clickable dartboard: tap where each dart landed"></svg>
     <div class="playonly">
     <div class="turn"><div class="slot" id="s0">–</div><div class="slot" id="s1">–</div><div class="slot" id="s2">–</div></div>
-    <div class="turn"><button id="miss">Miss</button><button id="done">End turn</button><button id="undo">Undo</button></div>
+    <div class="turn"><button id="hitb" class="go" style="display:none">Hit</button><button id="miss">Miss</button><button id="done">End turn</button><button id="undo">Undo</button></div>
     <p class="hint" id="hint">Tap the board where each dart landed: thin outer ring is a double, inner ring is a treble.</p>
     </div>
   </section>
@@ -662,7 +665,7 @@ const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 const NOPE=new Set([163,166,169,172,173,175,176,178,179]);
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const defForm=()=>({rounds:10,keep:[],names:['',''],mode:'x01',start:501,dbl:true,atcBull:true,sets:1,legs:3,bull:true});
+const defForm=()=>({rounds:10,keep:[],names:['',''],mode:'x01',ring:0,start:501,dbl:true,atcBull:true,sets:1,legs:3,bull:true});
 let st, kp='', err='';
 let m=null; // current match, kept in st.m
 // App settings (this device)
@@ -680,17 +683,21 @@ const psum=()=>m.pend.reduce((a,d)=>a+d.v,0);
 const atc=()=>m.mode==='atc';
 const seq=()=>m.bull?[...Array(20)].map((_,i)=>i+1).concat(25):[...Array(20)].map((_,i)=>i+1);
 const hitsOf=p=>m.turns.filter(t=>t.p===p).reduce((a,t)=>a+(t.hits||0),0);
-const tLabel=i=>{const s=seq();return i>=s.length?'Done':s[i]===25?'Bull':String(s[i])};
+// m.ring: 0 = any ring counts, 2 = doubles only, 3 = trebles only. The bull has no treble, so there either part counts.
+const RING={2:['Doubles','D','double'],3:['Trebles','T','treble']};
+const tLabel=i=>{const s=seq();return i>=s.length?'Done':s[i]===25?'Bull':(m.ring?RING[m.ring][1]:'')+s[i]};
+const ringOK=(s,mult)=>mult>0&&(!m.ring||(s===25?m.ring===3||mult===2:mult===m.ring));
+const atcName=ring=>'Around the Clock'+(ring?' · '+RING[ring][0]:'');
 function atcDart(s,mult){
   const p=cur(),q=seq(),idx=hitsOf(p)+m.pend.filter(d=>d.hit).length;
-  const hit=mult>0&&s===q[idx];
+  const hit=s===q[idx]&&ringOK(s,mult);
   const l=mult===0?'Miss':mult===3?'T'+s:mult===2?(s===25?'Bull':'D'+s):String(s);
   m.pend.push({l,hit,v:0,sm:[s,mult]});
   if(idx+(hit?1:0)>=q.length||m.pend.length===3)atcCommit();else{save();render()}
 }
 function atcCommit(){
   const p=cur(),hits=m.pend.filter(d=>d.hit).length;
-  const t={p,pts:0,hits,d:m.pend.map(d=>d.l),bust:false};
+  const t={p,pts:0,hits,d:m.pend.map(d=>d.l),h:m.pend.map(d=>d.hit?1:0),bust:false};
   if(hitsOf(p)+hits>=seq().length){
     t.prev={legs:m.players.map(x=>x.legs),sets:m.players.map(x=>x.sets)};
     m.won=p;const w=m.players[p];w.legs++;
@@ -789,7 +796,9 @@ function matchSummary(i){
   const lw=l=>{if(m.mode!=='tgt')return l.at(-1).p;const tot=m.players.map((_,j)=>l.filter(t=>t.p===j).reduce((s,t)=>s+(t.hits||0),0));return l.at(-1).prev?tot.indexOf(Math.max(...tot)):-1};
   const legsW=legs.filter(l=>l.length&&lw(l)===i).length;
   const e={mid:m.id,ts:Date.now(),mode:m.mode,start:m.start,won:i===m.champ,vs:m.players.filter((_,j)=>j!==i).map(p=>p.name),legsW,legsL:legs.length-legsW};
-  if(m.mode==='atc'){e.hits=ts.reduce((a,t)=>a+(t.hits||0),0);e.darts=ts.reduce((a,t)=>a+t.d.length,0)}
+  if(m.mode==='atc'){e.hits=ts.reduce((a,t)=>a+(t.hits||0),0);e.darts=ts.reduce((a,t)=>a+t.d.length,0);
+    if(m.ring){e.ring=m.ring;e.per={};const q=seq();   // per target: [hits, darts]
+      legs.forEach(l=>{let k=0;l.forEach(t=>{if(t.p===i)(t.h||[]).forEach(x=>{if(k>=q.length)return;const c=e.per[q[k]]=e.per[q[k]]||[0,0];c[1]++;if(x){c[0]++;k++}})})})}}
   else if(m.mode==='tgt'){e.hits=ts.reduce((a,t)=>a+(t.hits||0),0);e.darts=ts.reduce((a,t)=>a+(t.n||3),0)}
   else{const ok=ts.filter(t=>!t.bust);e.pts=ok.reduce((a,t)=>a+t.pts,0);e.turns=ts.length;
     e.t180=ok.filter(t=>t.pts===180).length;e.t140=ok.filter(t=>t.pts>=140&&t.pts<180).length;e.t100=ok.filter(t=>t.pts>=100&&t.pts<140).length;
@@ -808,7 +817,7 @@ function renderSaved(){
 }
 const coDen=arr=>arr.reduce((s,e)=>s+(e.coDarts!=null?e.coDarts:(e.coChance||0)),0);
 function statBlock(p){
-  const h=(p.hist||[]).slice(0,10),x=h.filter(e=>e.mode!=='atc'&&e.mode!=='tgt'),a=h.filter(e=>e.mode==='atc'),g=h.filter(e=>e.mode==='tgt');
+  const h=(p.hist||[]).slice(0,10),x=h.filter(e=>e.mode!=='atc'&&e.mode!=='tgt'),a=h.filter(e=>e.mode==='atc'&&!e.ring),g=h.filter(e=>e.mode==='tgt');
   const sum=(arr,k)=>arr.reduce((s,e)=>s+(e[k]||0),0);
   const wins=h.filter(e=>e.won).length,turns=sum(x,'turns'),darts=sum(a,'darts');
   const main=[[turns?(sum(x,'pts')/turns).toFixed(1):'–','3-dart avg'],[coDen(x)?Math.round(100*sum(x,'coHit')/coDen(x))+'%':'–','Checkout rate']];
@@ -816,8 +825,14 @@ function statBlock(p){
     [sum(x,'t180'),'180s'],[sum(x,'t140'),'140+'],[sum(x,'t100'),'100+']];
   const more=[['High checkout',Math.max(0,...x.map(e=>e.hiCo||0))||'–'],...(a.length?[['Clock hit rate',darts?Math.round(100*sum(a,'hits')/darts)+'%':'–']]:[]),
     ...(g.length?[['Target hit rate',sum(g,'darts')?Math.round(100*sum(g,'hits')/sum(g,'darts'))+'%':'–']]:[])];
+  [2,3].forEach(k=>{const y=h.filter(e=>e.mode==='atc'&&e.ring===k);if(!y.length)return;
+    more.push([RING[k][0]+' hit rate',sum(y,'darts')?Math.round(100*sum(y,'hits')/sum(y,'darts'))+'%':'–']);
+    const per={};y.forEach(e=>Object.entries(e.per||{}).forEach(([n,[q,d]])=>{const c=per[n]=per[n]||[0,0];c[0]+=q;c[1]+=d}));
+    // smoothed, so one lucky dart doesn't rank above a target hit often
+    const o=Object.keys(per).sort((u,v)=>(per[v][0]+1)/(per[v][1]+4)-(per[u][0]+1)/(per[u][1]+4)).map(n=>+n===25?'Bull':RING[k][1]+n);
+    if(o.length>=6)more.push(['Best '+RING[k][0].toLowerCase(),o.slice(0,3).join(' ')],['Worst '+RING[k][0].toLowerCase(),o.slice(-3).reverse().join(' ')])});
   const all=openAll.has(p.id),day=ts=>new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'});
-  const rows=(all?h:h.slice(0,3)).map(e=>`<li><span>${(e.vs||[]).length?'vs '+esc(e.vs.join(', ')):'Solo'}<small>${e.mode==='atc'?'Around the Clock':e.mode==='tgt'?'Random target':e.start} · ${day(e.ts)}</small></span><span class="${e.won?'w':'l'}">${e.won?'Won':'Lost'} <b>${e.legsW}–${e.legsL}</b></span></li>`).join('');
+  const rows=(all?h:h.slice(0,3)).map(e=>`<li><span>${(e.vs||[]).length?'vs '+esc(e.vs.join(', ')):'Solo'}<small>${e.mode==='atc'?atcName(e.ring):e.mode==='tgt'?'Random target':e.start} · ${day(e.ts)}</small></span><span class="${e.won?'w':'l'}">${e.won?'Won':'Lost'} <b>${e.legsW}–${e.legsL}</b></span></li>`).join('');
   const fig=([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`;
   return `<article class="ps"><h2>${esc(p.name)}</h2>
     <div class="grp"><div class="f2">${main.map(fig).join('')}</div><div class="f3">${figs.map(fig).join('')}</div>${more.map(([l,v])=>`<div class="fr"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
@@ -919,7 +934,7 @@ function startMatch(){
       if(ex)pid=ex.id;else{pid=newId('p');plWrite({id:pid,name,hist:[]})}}
     return {name,legs:0,sets:0,pid};
   });
-  m={id:newId('m'),past:[],mode:f.mode,rounds:f.rounds||10,tgts:[],bull:f.mode==='atc'&&f.atcBull,start:f.start,dbl:f.dbl,sets:f.sets,legs:f.legs,players,first:f.bull&&players.length>1?null:0,bo:{who:players.map((_,i)=>i),pts:[]},played:0,setNo:1,legNo:1,turns:[],pend:[],won:null,champ:null};
+  m={id:newId('m'),past:[],mode:f.mode,rounds:f.rounds||10,tgts:[],bull:f.mode==='atc'&&f.atcBull,ring:f.mode==='atc'?f.ring||0:0,start:f.start,dbl:f.dbl,sets:f.sets,legs:f.legs,players,first:f.bull&&players.length>1?null:0,bo:{who:players.map((_,i)=>i),pts:[]},played:0,setNo:1,legNo:1,turns:[],pend:[],won:null,champ:null};
   kp='';err='';st.inp=CFG.inp;
   st.view=f.bull&&players.length>1?'bull':'play';
   save();render();
@@ -952,6 +967,8 @@ function keepBtn(i){const b=document.querySelector(`[data-keep="${i}"]`);if(!b)r
 // The − / + buttons drive the hidden selects, which hold the allowed values
 function renderSteps(){document.querySelectorAll('#mf [data-val]').forEach(b=>{const s=$(b.dataset.val);b.textContent=s.value;
   document.querySelectorAll(`#mf [data-for="${s.id}"]`).forEach(x=>{const n=s.selectedIndex+ +x.dataset.step;x.disabled=n<0||n>=s.options.length})})}
+function renderRing(){const k=st.form.ring||0;document.querySelectorAll('#fring [data-ring]').forEach(b=>{const on=+b.dataset.ring===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('ringd').textContent=k?'Only the '+RING[k][2]+' ring':'Any ring counts';$('bulld').textContent=k===2?'Hit the bullseye (50) after D20 to win':'Hit the bull after '+(k?'T':'')+'20 to win'}
 function renderMenu(){
   const f=st.form;
   $('plist').innerHTML=f.names.map((nm,i)=>`<div class="pl"><input type="text" id="n${i}" data-i="${i}" maxlength="20" placeholder="Player ${i+1}" aria-label="Player ${i+1} name" value="${esc(nm)}"><button type="button" class="keep" data-keep="${i}" aria-pressed="false"></button>${f.names.length>1?`<button type="button" class="rmx" data-rm="${i}" aria-label="Remove player ${i+1}" title="Remove">✕</button>`:''}</div>`).join('');
@@ -960,12 +977,12 @@ function renderMenu(){
   $('sc'+f.start).checked=true;$('gm'+f.mode).checked=true;$('fatcb').checked=f.atcBull;renderSaved();$('mf').dataset.g=f.mode;
   $('fsets').value=f.sets;$('flegs').value=f.legs;$('fdbl').checked=f.dbl;$('fbull').checked=f.bull;
   $('fdesc').textContent=fmtText(f.sets,f.legs);
-  $('mtitle').textContent=f.mode==='atc'?'Around the Clock':f.mode==='tgt'?'Random target':f.start;$('frounds').value=f.rounds||10;renderSteps();
+  $('mtitle').textContent=f.mode==='atc'?'Around the Clock':f.mode==='tgt'?'Random target':f.start;$('frounds').value=f.rounds||10;renderSteps();renderRing();
 }
 
 function renderHome(){
   const live=m&&m.champ===null;$('cont').style.display=live?'':'none';
-  if(live){$('ctitle').textContent=(m.mode==='atc'?'Around the Clock':m.mode==='tgt'?'Random target':m.start)+(m.sets>1?' · Set '+m.setNo+', leg '+m.legNo:' · Leg '+m.legNo);
+  if(live){$('ctitle').textContent=(m.mode==='atc'?atcName(m.ring):m.mode==='tgt'?'Random target':m.start)+(m.sets>1?' · Set '+m.setNo+', leg '+m.legNo:' · Leg '+m.legNo);
     $('cline').textContent=m.players.map((p,i)=>p.name+' '+(m.mode==='atc'?tLabel(hitsOf(i)):m.mode==='tgt'?tTot(i)+' hits':rem(i))).join('  ·  ')}
   const ps=Object.values(PL);let best=null;
   ps.forEach(p=>{const x=(p.hist||[]).slice(0,10).filter(e=>e.mode!=='atc'&&e.mode!=='tgt'),t=x.reduce((s,e)=>s+(e.turns||0),0);if(t){const a=x.reduce((s,e)=>s+(e.pts||0),0)/t;if(!best||a>best.a)best={n:p.name,a}}});
@@ -1044,17 +1061,19 @@ function render(){
   if(st.view==='menu')return renderMenu();
   if(st.view==='stats')return renderStats();
   const fmt=m.sets>1?` · set ${m.setNo}, leg ${m.legNo}`:` · leg ${m.legNo}`;
-  $('sub').textContent=`${atc()?'Around the Clock'+(m.bull?' + bull':''):tgm()?'Random target · round '+Math.min(tRound()+1,tLen())+' of '+tLen():m.start+' · '+(m.dbl?'double out':'any finish')}${fmt} · ${fmtText(m.sets,m.legs).replace('.','')}`;
+  $('sub').textContent=`${atc()?atcName(m.ring)+(m.bull?' + bull':''):tgm()?'Random target · round '+Math.min(tRound()+1,tLen())+' of '+tLen():m.start+' · '+(m.dbl?'double out':'any finish')}${fmt} · ${fmtText(m.sets,m.legs).replace('.','')}`;
   if(st.view==='bull'){
     renderBull();$('win').className='';
     return;
   }
   $('marks').innerHTML='';
   document.body.dataset.g=m.mode;
-  $('hint').textContent=atc()?'Hit 1 to 20 in order'+(m.bull?', then the bull':'')+'. Tap where each dart landed; any ring of the right number counts.':'Tap the board where each dart landed: thin outer ring is a double, inner ring is a treble.';
+  $('hint').textContent=atc()?'Hit 1 to 20 in order'+(m.bull?', then the bull':'')+'. Tap where each dart landed; '+(m.ring?'only the '+RING[m.ring][2]+' ring counts.':'any ring of the right number counts.'):'Tap the board where each dart landed: thin outer ring is a double, inner ring is a treble.';
   const c=cur(),left=atc()||tgm()?0:rem(c)-psum();
   const tgt=atc()&&m.won===null?seq()[hitsOf(c)+m.pend.filter(d=>d.hit).length]:null,TT=tgm()&&m.won===null?tgtOf(tRound()):null;
-  document.querySelectorAll('#board [data-s]').forEach(e=>e.classList.toggle('tg',TT?(+e.dataset.s===TT.s&&+e.dataset.m===TT.mu):+e.dataset.s===tgt));
+  document.querySelectorAll('#board [data-s]').forEach(e=>e.classList.toggle('tg',TT?(+e.dataset.s===TT.s&&+e.dataset.m===TT.mu):+e.dataset.s===tgt&&ringOK(tgt,+e.dataset.m)));
+  const ringOn=atc()&&!!m.ring;$('hitb').style.display=ringOn?'':'none';$('done').style.display=ringOn?'none':'';
+  if(ringOn){$('hitb').textContent=tgt?'Hit '+(tgt===25?'Bull':RING[m.ring][1]+tgt):'Hit';$('hitb').disabled=!tgt}
   if(tgm()){$('tgk').querySelectorAll('[data-h]').forEach(b=>b.disabled=m.won!==null||m.pend.length>0)}
   $('cards').innerHTML=m.players.map((p,i)=>{
     const on=i===c&&m.won===null,rr=atc()?tLabel(hitsOf(i)+(on?m.pend.filter(d=>d.hit).length:0)):tgm()?tTot(i)+(on?m.pend.filter(d=>d.hit).length:0):(on?left:rem(i));
@@ -1108,6 +1127,7 @@ function start(d){
   $('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)});
   $('board').addEventListener('click',e=>{if(st.view==='bull')return bullTap(e);const t=e.target.closest('[data-s]');if(t)dart(+t.dataset.s,+t.dataset.m)});
   $('miss').onclick=()=>dart(0,0);
+  $('hitb').onclick=()=>{if(st.view!=='play'||!atc()||!m.ring||m.won!==null)return;const s=seq()[hitsOf(cur())+m.pend.filter(d=>d.hit).length];if(s)dart(s,s===25?2:m.ring)};
   $('done').onclick=()=>{if(m.pend.length)atc()?atcCommit():tgm()?tgtCommit():commit(psum(),m.pend)};
   $('undo').onclick=undo;
   $('tgk').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b&&!b.disabled&&m&&m.won===null&&!m.pend.length){b.classList.add('pr');setTimeout(()=>b.classList.remove('pr'),140);tgtCommit(+b.dataset.h)}else if(e.target.closest('#tgu'))undo()});
@@ -1161,6 +1181,7 @@ function start(d){
     else if(t.id==='fdbl')f.dbl=t.checked;else if(t.id==='fbull')f.bull=t.checked;
     $('fdesc').textContent=fmtText(f.sets,f.legs);renderSteps();save();
   });
+  $('fring').addEventListener('click',e=>{const b=e.target.closest('[data-ring]');if(b){st.form.ring=+b.dataset.ring;save();renderRing()}});
   $('mf').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(!b)return;
     const s=$(b.dataset.for),n=s.selectedIndex+ +b.dataset.step;if(n<0||n>=s.options.length)return;
     s.selectedIndex=n;s.dispatchEvent(new Event('change',{bubbles:true}))});
@@ -1178,7 +1199,7 @@ function start(d){
     setTurn:list=>{if(!gOK())return;const keep=m.pend;m.pend=[];
       for(const [s,mu,un] of list.slice(0,3)){const sm=un?[s,mu,1]:[s,mu];const l=mu===0?'Miss':mu===3?'T'+s:mu===2?(s===25?'Bull':'D'+s):String(s);
         if(tgm()){const t=tgtOf(tRound());m.pend.push({l,hit:mu>0&&s===t.s&&mu===t.mu,v:0,sm})}
-        else if(atc()){const q=seq(),idx=hitsOf(cur())+m.pend.filter(d=>d.hit).length;m.pend.push({l,hit:mu>0&&s===q[idx],v:0,sm})}
+        else if(atc()){const q=seq(),idx=hitsOf(cur())+m.pend.filter(d=>d.hit).length;m.pend.push({l,hit:s===q[idx]&&ringOK(s,mu),v:0,sm})}
         else{const rb=rem(cur())-psum();m.pend.push({v:s*mu,l,dbl:mu===2,atD:m.dbl&&(rb===50||(rb>=2&&rb<=40&&rb%2===0)),sm})}}
       // checked out: end the leg straight away instead of waiting for the darts to be pulled out
       if(!tgm()&&!atc()&&m.pend.length&&rem(cur())===psum()&&(!m.dbl||m.pend.at(-1).dbl)){commit(psum(),m.pend);return}
@@ -1995,7 +2016,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-22-2235';
+var APP_VERSION='2026-12-22-2305';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
