@@ -400,6 +400,69 @@ label.orow{cursor:pointer}
 .chips button,.chips button:hover{border:1px solid #333;background:#181818;color:#fff;min-height:40px;border-radius:20px;padding:0 14px}
 .form>.go{position:sticky;bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:2;min-height:60px;border-radius:16px;font:700 22px Oswald,sans-serif;box-shadow:0 0 0 12px #000c;transition:transform .12s}
 .form>.go:active{transform:scale(.98)}
+/* Stats: same grouped rows */
+body[data-v=stats] #menub{display:none}
+#stats.band{background:#000;color:var(--cream);min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#stats .wrap{max-width:560px}
+#stats .mtop{margin-bottom:0}
+#stback{flex:none;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;margin-left:-8px;color:var(--cream)}
+#stback:active{background:#242424}
+#stats .note{margin:4px 0 0;color:#8a8a8a}
+#slist{grid-template-columns:minmax(0,1fr);gap:36px;margin-top:22px}
+.ps h2{font-size:30px;margin:0 0 12px;overflow-wrap:anywhere}
+.ps .hlab{margin:20px 0 10px}
+.f2,.f3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#262626}
+.f3{grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #262626}
+.f2 div,.f3 div{background:#101010;padding:12px 16px}
+.f2 b,.f3 b{display:block;font:700 26px/1.15 Oswald,sans-serif;font-variant-numeric:tabular-nums}
+.f2 b{font-size:clamp(46px,14vw,60px);line-height:1.05}
+.f2 small,.f3 small{color:#8a8a8a;font-size:13px}
+.fr{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px;padding:6px 16px;border-top:1px solid #262626;font-weight:600}
+.fr b{font:700 22px/1 Oswald,sans-serif}
+.ps ol{list-style:none;margin:0;padding:0}
+.ps li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;font-weight:600;line-height:1.3}
+.ps li+li{border-top:1px solid #262626}
+.ps li>span:first-child{overflow-wrap:anywhere}
+.ps li small{display:block;font-weight:400;font-size:13px;color:#8a8a8a}
+.ps li .w,.ps li .l{flex:none;color:#5fc98a}
+.ps li .l{color:#9a9a9a}
+.ps li b{font:700 20px/1 Oswald,sans-serif;margin-left:4px}
+.ps .none{margin:0;padding:16px;color:#8a8a8a}
+.ps .all{width:100%;min-height:48px;border:0;border-top:1px solid #262626;border-radius:0;color:#bbb;font-size:15px}
+.ps .all:active{background:#242424}
+.ps .del{margin:8px 0 0;padding:0 16px;border:0;color:#a06a6c;font-size:15px}
+.ps .del.sure{background:var(--red);color:#fff}
+.empty{border:1px solid #262626;border-radius:16px;padding:20px}
+/* Bull-off: one screen, no scrolling on phones */
+#bullbox{background:#101010;border-color:#262626}
+#bullbtns .bl{gap:0;border-top:1px solid #262626}
+#bullbtns .bl li{display:flex;align-items:center;min-height:36px;border-bottom:1px solid #262626}
+#bullbtns .bl b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bullbtns .bl li.wait{color:#8a8a8a}
+.bact{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#bullbtns .bl i{font-style:normal}
+#bullbtns .bact .go{border-color:var(--red)}
+#bullbtns .bact button:not(.go){border-color:#333;color:#bbb}
+@media(max-width:820px){
+  html:has(body[data-v=bull]),body[data-v=bull]{height:100%;overflow:hidden;overscroll-behavior:none}
+  body[data-v=bull]{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column}
+  body[data-v=bull] #game{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:12px}
+  body[data-v=bull] .play{flex:1;min-height:0;width:100%;grid-template-rows:auto minmax(0,1fr);align-items:stretch;gap:12px}
+  body[data-v=bull] #bcol{display:flex;flex-direction:column;min-height:0}
+  body[data-v=bull] svg#board{flex:1;min-height:0;width:100%;height:100%;max-width:none}
+  #bullbox{padding:14px 16px}
+  #bullbox h2{margin-bottom:4px}
+  #bullbtns .bl:has(li:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+  #bullbtns .bl:has(li:nth-child(4)) i{display:none}
+  #bullbox p{font-size:16px;line-height:1.35;min-height:2.7em;margin-bottom:8px}
+}
+@media(max-width:820px) and (max-height:700px){
+  #bullbox h2{display:none}
+  #bullbtns .bl{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+  #bullbtns .bl i{display:none}
+  #bullbtns .bl li{min-height:30px;font-size:15px}
+  #bullbtns .bact button{min-height:44px}
+}
 /* Random target */
 #tgk{display:none}
 body[data-g=tgt] #keys,body[data-g=tgt] #disp,body[data-g=tgt] .kp>label{display:none}
@@ -581,7 +644,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
 </main>
 
 <section class="band" id="stats"><div class="wrap">
-  <h2>Player stats</h2>
+  <div class="mtop"><button id="stback" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1>Stats</h1></div>
   <p class="note" id="snote2">Based on each player's last 10 matches.</p>
   <div id="slist"></div>
 </div></section>
@@ -748,14 +811,21 @@ function statBlock(p){
   const h=(p.hist||[]).slice(0,10),x=h.filter(e=>e.mode!=='atc'&&e.mode!=='tgt'),a=h.filter(e=>e.mode==='atc'),g=h.filter(e=>e.mode==='tgt');
   const sum=(arr,k)=>arr.reduce((s,e)=>s+(e[k]||0),0);
   const wins=h.filter(e=>e.won).length,turns=sum(x,'turns'),darts=sum(a,'darts');
-  const figs=[[h.length,'Matches'],[h.length?Math.round(100*wins/h.length)+'%':'–','Won'],[turns?(sum(x,'pts')/turns).toFixed(1):'–','3-dart avg'],
-    [coDen(x)?Math.round(100*sum(x,'coHit')/coDen(x))+'%':'–','Checkout rate'],[sum(x,'t180'),'180s'],[sum(x,'t140'),'140+'],[sum(x,'t100'),'100+'],[Math.max(0,...x.map(e=>e.hiCo||0))||'–','High checkout'],
-    [h.length?sum(h,'legsW')+'–'+sum(h,'legsL'):'–','Legs won–lost'],...(a.length?[[darts?Math.round(100*sum(a,'hits')/darts)+'%':'–','Clock hit rate']]:[]),...(g.length?[[sum(g,'darts')?Math.round(100*sum(g,'hits')/sum(g,'darts'))+'%':'–','Target hit rate']]:[])];
-  const rows=h.map(e=>`<li><span>${new Date(e.ts).toLocaleDateString()} · ${e.mode==='atc'?'Clock':e.mode==='tgt'?'Random target':e.start} ${(e.vs||[]).length?'vs '+esc(e.vs.join(', ')):'solo'}</span><span class="${e.won?'w':'l'}">${e.won?'Won':'Lost'} ${e.legsW}–${e.legsL}</span></li>`).join('');
-  return `<div class="pc"><h3>${esc(p.name)}</h3><div class="figs">${figs.map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
-    ${rows?`<ol>${rows}</ol>`:'<p class="note" style="color:#b8b8b8">No finished matches yet.</p>'}
-    <button type="button" class="del" data-del="${esc(p.id)}">Delete player</button></div>`;
+  const main=[[turns?(sum(x,'pts')/turns).toFixed(1):'–','3-dart avg'],[coDen(x)?Math.round(100*sum(x,'coHit')/coDen(x))+'%':'–','Checkout rate']];
+  const figs=[[h.length,'Matches'],[h.length?Math.round(100*wins/h.length)+'%':'–','Won'],[h.length?sum(h,'legsW')+'–'+sum(h,'legsL'):'–','Legs'],
+    [sum(x,'t180'),'180s'],[sum(x,'t140'),'140+'],[sum(x,'t100'),'100+']];
+  const more=[['High checkout',Math.max(0,...x.map(e=>e.hiCo||0))||'–'],...(a.length?[['Clock hit rate',darts?Math.round(100*sum(a,'hits')/darts)+'%':'–']]:[]),
+    ...(g.length?[['Target hit rate',sum(g,'darts')?Math.round(100*sum(g,'hits')/sum(g,'darts'))+'%':'–']]:[])];
+  const all=openAll.has(p.id),day=ts=>new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  const rows=(all?h:h.slice(0,3)).map(e=>`<li><span>${(e.vs||[]).length?'vs '+esc(e.vs.join(', ')):'Solo'}<small>${e.mode==='atc'?'Around the Clock':e.mode==='tgt'?'Random target':e.start} · ${day(e.ts)}</small></span><span class="${e.won?'w':'l'}">${e.won?'Won':'Lost'} <b>${e.legsW}–${e.legsL}</b></span></li>`).join('');
+  const fig=([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`;
+  return `<article class="ps"><h2>${esc(p.name)}</h2>
+    <div class="grp"><div class="f2">${main.map(fig).join('')}</div><div class="f3">${figs.map(fig).join('')}</div>${more.map(([l,v])=>`<div class="fr"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+    <h3 class="hlab">Last matches</h3>
+    <div class="grp">${rows?`<ol>${rows}</ol>`:'<p class="none">No finished matches yet.</p>'}${h.length>3?`<button type="button" class="all" data-all="${esc(p.id)}">${all?'Show less':'Show all '+h.length}</button>`:''}</div>
+    <button type="button" class="del" data-del="${esc(p.id)}">Delete player</button></article>`;
 }
+const openAll=new Set();   // players whose full match list is open
 function matchTable(){
   const S=m.players.map((_,i)=>matchSummary(i));
   const pct=(a,b)=>b?Math.round(100*a/b)+'%':'–';
@@ -948,11 +1018,12 @@ function bullResult(){
   const tied=pts.filter(t=>t.d-min<0.5).map(t=>t.p);
   return {tied,win:tied.length===1?tied[0]:null};
 }
-const mm=d=>d<8?'in the bullseye ('+Math.round(d)+' mm from the centre)':Math.round(d)+' mm from the centre';
+const mm=d=>(d<8?'<i>Bullseye · </i>':'')+Math.round(d)+' mm';
 function renderBull(){
   const bo=m.bo,done=bo.pts.length>=bo.who.length;
   $('marks').innerHTML=st.view==='bull'?bo.pts.map(t=>`<g pointer-events="none"><circle cx="${t.x}" cy="${t.y}" r="7" fill="${MC[t.p%6]}" stroke="#111111" stroke-width="2.5"/><text x="${t.x}" y="${t.y-16}" style="fill:${MC[t.p%6]};paint-order:stroke;stroke:#111111;stroke-width:4px">${esc(m.players[t.p].name.slice(0,12))}</text></g>`).join(''):'';
-  let h='<ol class="bl">'+bo.pts.map(t=>`<li><span class="dot" style="background:${MC[t.p%6]}"></span>${esc(m.players[t.p].name)}: ${mm(t.d)}</li>`).join('')+'</ol>';
+  // every thrower has a row from the start, so the board doesn't change size between throws
+  let h='<ol class="bl">'+bo.who.map((p,i)=>{const t=bo.pts[i];return `<li class="${t?'':i===bo.pts.length?'now':'wait'}"><span class="dot" style="background:${MC[p%6]}"></span><b>${esc(m.players[p].name)}</b><span>${t?mm(t.d):'–'}</span></li>`}).join('')+'</ol><div class="bact">'+`<button type="button" id="bundo"${bo.pts.length?'':' disabled'}>Undo</button>`;
   if(!done){
     const who=m.players[bo.who[bo.pts.length]].name;
     $('bmsg').textContent=(bo.who.length<m.players.length?'Tie-break! ':'')+who+', throw at the bull and tap where your dart landed.';
@@ -961,8 +1032,8 @@ function renderBull(){
     if(r.win===null){$('bmsg').textContent='It\'s a tie between '+r.tied.map(i=>m.players[i].name).join(' and ')+'. Throw again!';h+='<button type="button" id="bagain" class="go">Throw again</button>'}
     else{$('bmsg').textContent=m.players[r.win].name+' is closest and throws first.';h+='<button type="button" id="bgo" class="go">Start match</button>'}
   }
-  if(bo.pts.length)h+='<button type="button" id="bundo">Undo last throw</button>';
-  $('bullbtns').innerHTML=h;
+  if(!done)h+='<button type="button" class="go" disabled>Start match</button>';
+  $('bullbtns').innerHTML=h+'</div>';
 }
 function render(){
   document.body.dataset.v=st.view;document.body.dataset.in=st.inp||'kp';
@@ -971,7 +1042,7 @@ function render(){
   if(st.view==='settings')return renderSettings();
   if(st.view==='home')return renderHome();
   if(st.view==='menu')return renderMenu();
-  if(st.view==='stats'){$('sub').textContent='Saved players';return renderStats()}
+  if(st.view==='stats')return renderStats();
   const fmt=m.sets>1?` · set ${m.setNo}, leg ${m.legNo}`:` · leg ${m.legNo}`;
   $('sub').textContent=`${atc()?'Around the Clock'+(m.bull?' + bull':''):tgm()?'Random target · round '+Math.min(tRound()+1,tLen())+' of '+tLen():m.start+' · '+(m.dbl?'double out':'any finish')}${fmt} · ${fmtText(m.sets,m.legs).replace('.','')}`;
   if(st.view==='bull'){
@@ -1055,7 +1126,7 @@ function start(d){
   $('intog').addEventListener('click',e=>{const b=e.target.closest('[data-in]');if(!b)return;st.inp=b.dataset.in;save();render()});
   $('askb').addEventListener('click',e=>{const b=e.target.closest('[data-dd]');if(b)pickDD(+b.dataset.dd)});
   $('askundo').onclick=undo;
-  $('tomenu').onclick=goHome;$('mback').onclick=goHome;$('sback').onclick=goHome;
+  $('tomenu').onclick=goHome;$('mback').onclick=goHome;$('sback').onclick=goHome;$('stback').onclick=goHome;
   $('toset').onclick=()=>slide(()=>{sdelArm=false;st.view='settings';save();render()});
   $('sinp').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;CFG.inp=b.dataset.v;setSave();renderSettings()});
   $('settings').addEventListener('change',e=>{const t=e.target;if(t.id==='sask')CFG.ask=t.checked;else if(t.id==='sawake')CFG.awake=t.checked;else if(t.id==='ssnow'){CFG.snow=t.checked;window.dartsSnowWake&&window.dartsSnowWake()}setSave()});
@@ -1071,7 +1142,8 @@ function start(d){
   $('saved').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b||!PL[b.dataset.add])return;const f=st.form,nm=PL[b.dataset.add].name;
     let i=f.names.findIndex(x=>!x.trim());if(i>=0)f.names[i]=nm;else if(f.names.length<6){f.names.push(nm);i=f.names.length-1}else return;(f.keep=f.keep||[])[i]=true;save();renderMenu()});
   $('tostats').onclick=()=>slide(()=>{st.view='stats';delArm=null;save();render()});
-  $('slist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
+  $('slist').addEventListener('click',e=>{const v=e.target.closest('[data-all]');if(v){const id=v.dataset.all;if(!openAll.delete(id))openAll.add(id);return renderStats()}
+    const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
     if(delArm===id){delArm=null;plDelete(id)}else delArm=id;renderStats()});
   $('plist').addEventListener('click',e=>{const f=st.form;f.keep=f.keep||[];
     const k=e.target.closest('[data-keep]');if(k){const i=+k.dataset.keep,on=!keepOf(i),nm=String(f.names[i]||'').trim();f.keep[i]=on;f.made=f.made||{};
@@ -1829,7 +1901,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-22-2058';
+var APP_VERSION='2026-12-22-2110';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
