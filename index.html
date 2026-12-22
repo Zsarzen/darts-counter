@@ -463,8 +463,56 @@ body[data-v=stats] #menub{display:none}
   #bullbtns .bl li{min-height:30px;font-size:15px}
   #bullbtns .bact button{min-height:44px}
 }
+/* Win screen: takes over the whole screen */
+#win{padding:0;background:#000}
+#win>div{width:min(520px,100%);height:100%;max-width:none;max-height:none;border:0;border-radius:0;background:radial-gradient(50% 24% at 50% 28%,#3d0b0e 0,#000 100%);display:flex;flex-direction:column;overflow:hidden;padding:max(20px,env(safe-area-inset-top,0px)) 20px max(20px,env(safe-area-inset-bottom,0px))}
+#win.show>div{animation:winup .45s cubic-bezier(.22,.8,.24,1)}
+@keyframes winup{from{opacity:0;transform:translateY(28px)}}
+.wmid{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:safe center}
+#wlab{font:600 14px Barlow,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#ff8a8e}
+#win #wtx{font-size:clamp(44px,15vw,84px);line-height:1.05;margin:0 0 6px;overflow-wrap:anywhere}
+#wsc.duo{display:grid;grid-template-columns:minmax(0,1fr) 96px minmax(0,1fr);align-items:center;margin-top:clamp(8px,3vh,28px)}
+#wsc.duo b{display:block;font:700 clamp(72px,17vh,150px)/1 Oswald,sans-serif;color:#6a6a6a;font-variant-numeric:tabular-nums}
+#wsc.duo .w b{color:#fff}
+#wsc.duo span{display:block;font-weight:600;font-size:17px;color:#a6a6a6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#wsc.duo i{font:600 13px Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8a8a8a}
+#wsc.many:not(:empty){margin-top:24px;border-top:1px solid #262626}
+#wsc.many div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid #262626;font-weight:600;font-size:18px;color:#a6a6a6}
+#wsc.many b{font:700 30px/1 Oswald,sans-serif}
+#wsc.many .w{color:#fff}
+#win #wst{margin:clamp(8px,2.5vh,22px) 0 0;flex:none}
+.ds{display:grid;grid-template-columns:minmax(0,1fr) 96px minmax(0,1fr);align-items:center;padding:clamp(4px,1vh,9px) 0;border-top:1px solid #262626}
+.ds b{white-space:nowrap;font:700 21px/1.2 Oswald,sans-serif;color:#8a8a8a;font-variant-numeric:tabular-nums}
+.ds b.hi{color:#fff}
+.ds span{color:#8a8a8a;font-size:14px}
+#win .btns{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:14px}
+#win .btns button{border:0;border-radius:14px;min-height:48px;background:#1c1c1c;color:#ccc;transition:transform .12s}
+#win .btns button:active{transform:scale(.98)}
+#win .btns .go{grid-column:1/-1;min-height:62px;border-radius:16px;background:var(--red);color:#fff;font:700 24px Oswald,sans-serif}
+#win .btns .go+button:last-child{grid-column:1/-1}
+/* "Darts at a double?" slides up from the bottom */
+#ask{place-items:end center;padding:0;background:#000a}
+#ask>div{width:min(520px,100%);border:1px solid #2a2a2a;border-bottom:0;border-radius:24px 24px 0 0;background:#101010;padding:22px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+#ask.show>div{animation:askin .32s cubic-bezier(.22,.8,.24,1)}
+#ask.show.out>div{animation:askdn .2s ease-in .12s forwards}
+@keyframes askin{from{transform:translateY(100%)}}
+@keyframes askdn{to{transform:translateY(100%)}}
+.askb{gap:10px}
+.askb button{min-height:76px;border:0;border-radius:16px;background:#242424;color:#fff;font-size:34px}
+.askb button.pick{background:#fff;color:#000}
+#askundo{border:0;color:#a6a6a6;min-height:46px;width:100%}
+/* this phone is on the stand as the camera: keep buttons away from the bottom, which the stand covers */
+body:has(#cam.mini:not([hidden])) #win .btns{order:-1;padding:0 0 14px}
+body:has(#cam.mini:not([hidden])) #ask{place-items:start center}
+body:has(#cam.mini:not([hidden])) #ask>div{border-radius:0 0 24px 24px;padding-top:calc(max(12px,env(safe-area-inset-top,0px)) + 14px);animation:none}
+@media(prefers-reduced-motion:reduce){#win.show>div,#ask.show>div,#ask.show.out>div{animation:none}}
+/* Board view: Miss / End turn / Undo */
+.acts{flex-wrap:nowrap;width:100%;max-width:440px;margin-left:auto;margin-right:auto}
+.acts button{flex:1;padding:0 8px;min-height:50px;border:0;border-radius:14px;background:#242424;color:#fff;transition:transform .12s}
+.acts button:active{transform:scale(.96)}
+.acts #hitb{flex:1.6;background:var(--red)}
 /* Around the Clock: doubles / trebles */
-#hitb{min-width:112px;font:700 20px Oswald,sans-serif}
+#hitb{font:700 20px Oswald,sans-serif}
 /* Random target */
 #tgk{display:none}
 body[data-g=tgt] #keys,body[data-g=tgt] #disp,body[data-g=tgt] .kp>label{display:none}
@@ -616,7 +664,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
 
 <header class="band" id="menub"><div class="wrap">
   <button id="tomenu" type="button" aria-label="Main menu" title="Main menu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  <div><h1>Darts counter</h1><p id="sub"></p></div>
+  <div><h1 id="gtitle">Darts counter</h1><p id="sub"></p></div>
 </div></header>
 
 <main class="band" id="game"><div class="wrap play">
@@ -624,7 +672,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
     <svg id="board" viewBox="-205 -205 410 410" role="img" aria-label="Clickable dartboard: tap where each dart landed"></svg>
     <div class="playonly">
     <div class="turn"><div class="slot" id="s0">–</div><div class="slot" id="s1">–</div><div class="slot" id="s2">–</div></div>
-    <div class="turn"><button id="hitb" class="go" style="display:none">Hit</button><button id="miss">Miss</button><button id="done">End turn</button><button id="undo">Undo</button></div>
+    <div class="turn acts"><button id="hitb" class="go" style="display:none">Hit</button><button id="miss">Miss</button><button id="done">End turn</button><button id="undo">Undo</button></div>
     <p class="hint" id="hint">Tap the board where each dart landed: thin outer ring is a double, inner ring is a treble.</p>
     </div>
   </section>
@@ -643,7 +691,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
   </section>
 </div>
     <div id="ask"><div><p>Darts at a double?</p><small id="askwho"></small><div class="askb" id="askb"></div><button type="button" id="askundo">Undo turn</button></div></div>
-    <div id="win"><div><p id="wtx"></p><div id="wst"></div><div class="btns" id="wbtns"></div></div></div>
+    <div id="win"><div><div class="wmid"><p id="wtx"></p><small id="wlab"></small><div id="wsc"></div><div id="wst"></div></div><div class="btns" id="wbtns"></div></div></div>
 </main>
 
 <section class="band" id="stats"><div class="wrap">
@@ -841,12 +889,22 @@ function statBlock(p){
     <button type="button" class="del" data-del="${esc(p.id)}">Delete player</button></article>`;
 }
 const openAll=new Set();   // players whose full match list is open
-function matchTable(){
+function matchRows(){
   const S=m.players.map((_,i)=>matchSummary(i));
   const pct=(a,b)=>b?Math.round(100*a/b)+'%':'–';
   const rows=atc()||tgm()?[['Legs won',e=>e.legsW],['Hits',e=>e.hits],['Darts',e=>e.darts],['Hit rate',e=>pct(e.hits,e.darts)]]
    :[['Legs won',e=>e.legsW],['3-dart avg',e=>e.turns?(e.pts/e.turns).toFixed(1):'–'],['Checkout rate',e=>{const d=e.coDarts!=null?e.coDarts:e.coChance;return d?pct(e.coHit,d)+` (${e.coHit}/${d})`:'–'}],
      ['High checkout',e=>e.hiCo||'–'],['180s',e=>e.t180],['140+',e=>e.t140],['100+',e=>e.t100]];
+  return [S,rows];
+}
+// two players: each stat in the middle, the better number bright
+function duoStats(){
+  const [S,rows]=matchRows(),v=x=>parseFloat(x)||0;
+  return rows.filter(([l])=>l!=='Legs won'||m.sets>1).map(([l,f])=>{const a=f(S[0]),b=f(S[1]),low=l==='Darts',c=low?v(b)-v(a):v(a)-v(b);
+    return `<div class="ds"><b${c>0?' class="hi"':''}>${a}</b><span>${l}</span><b${c<0?' class="hi"':''}>${b}</b></div>`}).join('');
+}
+function matchTable(){
+  const [S,rows]=matchRows();
   return `<table><thead><tr><th></th>${m.players.map(p=>`<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${
     rows.map(([l,f])=>`<tr><td>${l}</td>${S.map((e,i)=>`<td${i===m.champ?' class="hi"':''}>${f(e)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
@@ -1060,8 +1118,9 @@ function render(){
   if(st.view==='home')return renderHome();
   if(st.view==='menu')return renderMenu();
   if(st.view==='stats')return renderStats();
-  const fmt=m.sets>1?` · set ${m.setNo}, leg ${m.legNo}`:` · leg ${m.legNo}`;
-  $('sub').textContent=`${atc()?atcName(m.ring)+(m.bull?' + bull':''):tgm()?'Random target · round '+Math.min(tRound()+1,tLen())+' of '+tLen():m.start+' · '+(m.dbl?'double out':'any finish')}${fmt} · ${fmtText(m.sets,m.legs).replace('.','')}`;
+  $('gtitle').textContent=atc()?atcName(m.ring):tgm()?'Random target':m.start;
+  $('sub').textContent=[atc()?(m.bull?'Bull finish':''):tgm()?'Round '+Math.min(tRound()+1,tLen())+' of '+tLen():m.dbl?'Double out':'Any finish',
+    (m.sets>1?'Set '+m.setNo+', leg ':'Leg ')+m.legNo,fmtText(m.sets,m.legs).replace('.','')].filter(Boolean).join(' · ');
   if(st.view==='bull'){
     renderBull();$('win').className='';
     return;
@@ -1099,8 +1158,14 @@ function render(){
   $('win').className=over&&!asking?'show':'';
   if(over){
     const w=m.players[m.won];
-    $('wtx').textContent=w.name+(m.champ!==null?' wins the match!':(w.legs>=m.legs?' wins set '+m.setNo:' wins the leg'));
-    $('wst').innerHTML=m.champ!==null?matchTable():'';
+    const champ=m.champ!==null,setW=w.legs>=m.legs,bySet=m.sets>1&&setW,k=bySet?'sets':'legs';
+    $('wlab').textContent=champ?'Wins the match':setW?'Wins set '+m.setNo:'Wins the leg';
+    $('wtx').textContent=w.name;$('win').dataset.end=champ?'match':'leg';
+    // two players: big score with the names under it; more players: one row each
+    $('wsc').className=n()===2?'duo':'many';
+    $('wsc').innerHTML=n()===1?'':n()===2?`<div${m.won===0?' class="w"':''}><b>${m.players[0][k]}</b><span>${esc(m.players[0].name)}</span></div><i>${bySet?'Sets':'Legs'}</i><div${m.won===1?' class="w"':''}><b>${m.players[1][k]}</b><span>${esc(m.players[1].name)}</span></div>`
+      :champ?'':m.players.map((p,i)=>`<div${i===m.won?' class="w"':''}><span>${esc(p.name)}</span><b>${p[k]}</b></div>`).join('');
+    $('wst').innerHTML=!champ?'':n()===2?duoStats():matchTable();
     $('wbtns').innerHTML=m.champ!==null?'<button type="button" class="go" id="rematch">Rematch</button><button type="button" id="wmenu">Main menu</button><button type="button" id="wundo">Undo</button>'
       :`<button type="button" class="go" id="nextb">${w.legs>=m.legs?'Next set':'Next leg'}</button><button type="button" id="wundo">Undo</button>`;
   }
@@ -1307,6 +1372,22 @@ plConnect();
 .seg2{display:flex;border:2px solid #555;border-radius:10px;overflow:hidden}
 .seg2 button{flex:1;border:0!important;border-radius:0}
 .seg2 button.on{background:var(--cream);color:#000}
+/* slimmer controls, so the picture gets more room */
+#cam .ctop{gap:8px;min-height:40px}
+#cam .ctop h2{font-size:22px}
+#cam .ctop button,#cam .cbtns>button,#cam .czoom button{border:0;border-radius:10px;min-height:40px;background:#1c1c1c;font-size:15px}
+#cam #camx{background:none;padding:0 6px}
+#cam #cshots,#cam #clink{padding:0 12px}
+#cam #clink.on{background:var(--cream);color:#000}
+#cam .cbtns{gap:8px;margin-top:6px}
+#cam .seg2{border:0;background:#1c1c1c;padding:3px}
+#cam .seg2 button{min-height:34px;font-size:15px;color:#bbb;border-radius:8px}
+#cam .seg2 button.on{color:#000}
+#cam .czoom{gap:8px;margin-top:6px}
+#cam .czoom span,#cam .czoom b{font-size:14px;color:#a6a6a6}
+#cam .czoom button{font-size:20px;min-width:44px}
+#cam .chint{margin-top:6px;font-size:14px;line-height:1.35;height:4.05em}
+#cam:not(.mini) .cstage{margin:6px -12px 0}
 </style>
 <script>
 /* Camera set-up: line the board up with the camera picture (first step towards auto-scoring). */
@@ -2016,7 +2097,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-22-2306';
+var APP_VERSION='2026-12-23-0000';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
