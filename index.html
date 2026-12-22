@@ -1538,7 +1538,9 @@ plConnect();
     var cs=cen.reduce(function(a,x){return a+x.byteLength},0),e=new DataView(new ArrayBuffer(22));
     e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
     return new Blob(parts.concat(cen,[e]),{type:'application/zip'})}
-  function sendShots(){shotStore('readonly',function(st){var q=st.getAll(null,50); /* oldest 50 first */q.onsuccess=function(){var all=q.result;if(!all.length)return;
+  function sendShots(){shotStore('readonly',function(st){var q=st.getAll(null,50); /* oldest first, at most 50 */q.onsuccess=function(){var all=q.result;if(!all.length)return;
+    /* keep each zip under about 25 MB so it can be attached in the Claude app (30 MB limit); a better camera makes bigger photos */
+    var tot=0,cut=all.length;for(var z=0;z<all.length;z++){tot+=all[z].before.size+all[z].after.size+2000;if(tot>25e6&&z>0){cut=z;break}}all=all.slice(0,cut);
     var b=$('cshots');b.textContent='Packing…';
     Promise.all(all.map(function(v){return Promise.all([v.before.arrayBuffer(),v.after.arrayBuffer()])})).then(function(bufs){
       var files=[],meta=[];all.forEach(function(v,i){var n=('00'+(i+1)).slice(-3);
