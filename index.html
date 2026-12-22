@@ -389,9 +389,7 @@ body[data-g=tgt] #tgk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
 #celeb .cb{position:relative;isolation:isolate}
 #celeb .ct{position:relative;background:#000;border:3px solid #fff;border-radius:22px;padding:6px 38px;font:700 clamp(96px,30vw,200px)/1.05 Oswald,sans-serif;color:#fff;letter-spacing:.02em;animation:cpop .5s cubic-bezier(.3,1.6,.5,1) both}
 #celeb.tata .ct{background:var(--red);font-size:clamp(72px,21vw,170px);padding:14px 30px}
-#celeb img{position:absolute;z-index:-1;left:50%;bottom:calc(100% - 30px);height:min(42vh,300px);width:auto;transform:translate(-50%,75%);opacity:0;animation:cpeek .8s cubic-bezier(.3,1.6,.5,1) .35s forwards}
 @keyframes cpop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
-@keyframes cpeek{to{transform:translate(-50%,0);opacity:1}}
 @keyframes cfade{0%,85%{opacity:1}100%{opacity:0}}
 /* Settings gear: small, bottom right of the home screen */
 #toset{justify-self:end;margin-top:6px;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;border:1px solid #2a2a2a;background:#101010e6;color:#8a8a8a;display:grid;place-items:center;transition:transform .3s}
@@ -446,7 +444,7 @@ body[data-v=settings] #game,body[data-v=settings] #logband,body[data-v=settings]
 </style>
 </head>
 <body data-v="menu">
-<div id="celeb" aria-hidden="true"><div class="cb"><img alt=""><div class="ct"></div></div></div>
+<div id="celeb" aria-hidden="true"><div class="cb"><div class="ct"></div></div></div>
 <div id="topcap" aria-hidden="true"></div>
 <div id="gate"><form id="gateForm"><h1>Darts counter</h1><input id="gatePass" type="password" placeholder="Password" autocomplete="current-password" required><button type="submit">Enter</button><p id="gateMsg"></p></form></div>
 <script>
@@ -886,15 +884,14 @@ function wakeSync(){const want=CFG.awake&&st&&st.view==='play'&&!document.hidden
   if(want&&!wlock&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{wlock=w;w.addEventListener('release',()=>{wlock=null})}).catch(()=>{});
   else if(!want&&wlock){wlock.release().catch(()=>{});wlock=null}}
 document.addEventListener('visibilitychange',()=>wakeSync());
-// Score celebrations (Arzén's idea): 26 and 180 with a guy peeking over the number, 81 = "TATA"
+// Score celebrations (Arzén's idea): big 26 and 180, 81 = "TATA" on red
 // 26 and TATA need the exact darts (board or camera); typed totals can't tell, so only 180 shows for those
-const CELEB={26:{t:'26',img:'peek1.webp',d:'1,20,5'},81:{t:'TATA',d:'1,20,T20'},180:{t:'180',img:'peek2.webp'}};
+const CELEB={26:{t:'26',d:'1,20,5'},81:{t:'TATA',red:true,d:'1,20,T20'},180:{t:'180'}};
 let celebT=null;
 function celebrate(pts,d){
   const c=CELEB[pts];if(!c)return;
-  if(c.d&&(!d||d.slice().sort().join()!==c.d.split(',').sort().join()))return;const el=$('celeb'),img=el.querySelector('img');
-  el.querySelector('.ct').textContent=c.t;el.classList.toggle('tata',!c.img);
-  img.style.display=c.img?'':'none';if(c.img)img.src=c.img;
+  if(c.d&&(!d||d.slice().sort().join()!==c.d.split(',').sort().join()))return;const el=$('celeb');
+  el.querySelector('.ct').textContent=c.t;el.classList.toggle('tata',!!c.red);
   el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
   clearTimeout(celebT);celebT=setTimeout(()=>el.classList.remove('show'),3600);
 }
@@ -1790,7 +1787,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-21-1350';
+var APP_VERSION='2026-12-22-2010';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
