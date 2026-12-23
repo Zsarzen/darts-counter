@@ -1562,29 +1562,39 @@ plConnect();
   /* Sharpen a rough tip (r from findDart, small-frame px) at full resolution, averaging 3 frames. Returns canvas px or null. */
   function sharpTip(r){
     if(!hiOk||!hiNow.length)return null;var c0=hiNow[0],S=c0.width/DW,S2=c0.height/DH;if(Math.abs(S-S2)>S*.05||S<1.2)return null;
-    var tx=r.x*S,ty=r.y*S,B=Math.round(12*S),x0=Math.max(0,Math.round(tx-B)),y0=Math.max(0,Math.round(ty-B)),bw=Math.min(c0.width,Math.round(tx+B))-x0,bh=Math.min(c0.height,Math.round(ty+B))-y0;
-    if(bw<10||bh<10)return null;
-    var q;try{q=refineTip(crops(hiRef,x0,y0,bw,bh),crops(hiNow,x0,y0,bw,bh),bw,bh,tx-x0,ty-y0,r.ax,r.ay,S)}catch(e){return null}
-    if(!q||Math.hypot(q.x+x0-tx,q.y+y0-ty)>6*S)return null;
-    return {x:(q.x+x0)/S/DK,y:(q.y+y0)/S/DK};
+    var W=c0.width,Hh=c0.height,B=Math.round(28*S);
+    function step(x,y,u){var x0=Math.max(0,Math.round(x-B)),y0=Math.max(0,Math.round(y-B)),bw=Math.min(W,Math.round(x+B))-x0,bh=Math.min(Hh,Math.round(y+B))-y0;if(bw<10||bh<10)return null;
+      var q;try{q=refineTip(crops(hiRef,x0,y0,bw,bh),crops(hiNow,x0,y0,bw,bh),bw,bh,x-x0,y-y0,u[0],u[1],S)}catch(e){return null}
+      return q&&{x:q.x+x0,y:q.y+y0}}
+    var q=chaseTip(step,r.x*S,r.y*S,[r.ax,r.ay],expDir(r.x/DK,r.y/DK),S);
+    return q&&{x:q.x/S/DK,y:q.y/S/DK};
   }
+  /* The change is sometimes only the flight and the shaft, and then its own direction can be off by 25 degrees. So also
+     walk the way darts lean from here (e), keep walking while the dart goes on, and take the end that is furthest along. */
+  function chaseTip(step,x,y,u,e,S){
+    var c=u[0]*e[0]+u[1]*e[1],best=null,bt=-1e9;(c<.98?[u,e]:[u]).forEach(function(v){
+      var p={x:x,y:y},got=null;for(var k=0;k<4;k++){var q=step(p.x,p.y,v);if(!q)break;var f=(q.x-p.x)*v[0]+(q.y-p.y)*v[1];if(got&&f<2)break;got=q;p=q;if(f<8*S)break}
+      if(got){var t=(got.x-x)*e[0]+(got.y-y)*e[1];if(t>bt+3){bt=t;best=got}}});
+    return best}
   /* A,B: RGBA crops (one per frame) of the same box (bw x bh), before and now. (tx,ty): rough tip in the box,
-     (ux,uy): unit direction towards the tip, S: full-res px per small-frame px. Walks along the dart to where its change fades. */
+     (ux,uy): unit direction towards the tip, S: full-res px per small-frame px. Walks along the dart and returns the last
+     place that still stands out from the board right beside it. The steel point can fade for a moment where it crosses a
+     wire or a dark field, so short gaps are bridged. Tuned on 57 darts whose tip was marked by hand. */
   function refineTip(A,B,bw,bh,tx,ty,ux,uy,S){
-    var n=bw*bh,d=new Float32Array(n),i,j,k,F=A.length,x,y,t;
+    var n=bw*bh,d=new Float32Array(n),i,j,k,F=A.length,t,o,q=S/2.54;
     for(i=0;i<n;i++){j=i*4;var s=0;for(k=0;k<3;k++){var a=0,b=0;for(var f=0;f<F;f++){a+=A[f][j+k];b+=B[f][j+k]}s+=Math.abs(a-b)}d[i]=s/F}
-    var m=new Float32Array(n);
-    for(y=1;y<bh-1;y++)for(x=1;x<bw-1;x++){i=y*bw+x;m[i]=(d[i-bw-1]+d[i-bw]+d[i-bw+1]+d[i-1]+d[i]+d[i+1]+d[i+bw-1]+d[i+bw]+d[i+bw+1])/9}
-    var hw=Math.max(2,Math.round(S*1.5));
-    function at(t,o){var X=Math.round(tx+ux*t-uy*o),Y=Math.round(ty+uy*t+ux*o);if(X<1||Y<1||X>=bw-1||Y>=bh-1)return 0;return m[Y*bw+X]}
-    function across(t){var b=0,bo=0;for(var o=-hw;o<=hw;o++){var v=at(t,o);if(v>b){b=v;bo=o}}return [b,bo]}
-    var back=[];for(t=-Math.round(6*S);t<=-Math.round(S);t++)back.push(across(t)[0]);back.sort(function(p,q){return p-q});
-    var lvl=back[Math.floor(back.length*.5)];if(!(lvl>45))return null; // the dart is too faint here: keep the rough tip
-    var thr=Math.max(30,lvl*.3),last=null,gap=0,lim=Math.round(4*S);
-    for(t=-Math.round(S);t<=lim;t++){var c=across(t);if(c[0]>thr){last=[t,c[1]];gap=0}else if(last&&++gap>1)break}
-    if(!last)return null;
-    t=last[0];var sw=0,so=0;for(var tt=t-2;tt<=t;tt++)for(var o=-hw;o<=hw;o++){var v=at(tt,o)-thr;if(v>0){sw+=v;so+=v*o}}
-    var oc=sw?so/sw:last[1];
+    function at(t,o){var X=Math.max(0,Math.min(bw-1.01,tx+(ux*t-uy*o)*q)),Y=Math.max(0,Math.min(bh-1.01,ty+(uy*t+ux*o)*q)),x=X|0,y=Y|0,a=X-x,b=Y-y,i=y*bw+x;
+      return (d[i]*(1-a)+d[i+1]*a)*(1-b)+(d[i+bw]*(1-a)+d[i+bw+1]*a)*b}
+    var T0=-25,T1=55,M=[],g=[];
+    for(t=T0-2;t<=T1+2;t++){var r=[];for(o=-16;o<=16;o++)r.push(at(t,o));M.push(r)}
+    for(t=2;t<M.length-2;t++){var v=[];for(o=0;o<33;o++)v.push((M[t-2][o]+M[t-1][o]+M[t][o]+M[t+1][o]+M[t+2][o])/5);
+      g.push(v.map(function(c,o){return ((v[o-1]||0)+c+(v[o+1]||0))/3}))}
+    var last=-1,gap=0,side=[];
+    for(i=0;i<g.length;i++){var bg=g[i].slice(1,6).concat(g[i].slice(-6,-1)).sort(function(p,q){return p-q})[4],m=-1,mo=0;
+      for(o=-5;o<=5;o++)if(g[i][o+16]>m){m=g[i][o+16];mo=o}
+      side.push(mo);if(m-bg>55){last=i;gap=0}else if(++gap>12&&last>=0)break}
+    if(last<0)return null;
+    var os=side.slice(Math.max(0,last-6),last+1).sort(function(p,q){return p-q}),oc=os.length%2?os[os.length>>1]:(os[os.length/2-1]+os[os.length/2])/2;t=(T0+last-2)*q;oc*=q;
     return {x:tx+ux*t-uy*oc,y:ty+uy*t+ux*oc};
   }
   function watchStart(){
@@ -1646,7 +1656,7 @@ plConnect();
   function setWait(on){if(on===waiting)return;waiting=on;dHint();liveBar();send({t:'empty',wait:on?1:0})}
   function startAnyway(){needEmpty=false;setWait(false);checked=false}
   // Unsure: would the score change if the tip were a little further along the dart, or a little to the side?
-  function unsure(d,r,sh){if(!sh||r.free)return true;
+  function unsure(d,r,sh){if(!sh)return true;
     var b=ap(Hi,d.x,d.y),f=frame(d),s=toGame(b[0],b[1]);
     return [[-2,0],[1.5,0],[3,0],[0,1.5],[0,-1.5]].some(function(m){var g=toGame(b[0]+m[0]*f.u[0]+m[1]*f.v[0],b[1]+m[0]*f.u[1]+m[1]*f.v[1]);return g[0]!==s[0]||g[1]!==s[1]})}
   function watch(){
@@ -1815,7 +1825,7 @@ plConnect();
   $('rvc').addEventListener('pointerup',function(e){if(!rvBox)return;var r=e.currentTarget.getBoundingClientRect(),k=rvBox.s/r.width;
     var at=[+(rvBox.x+(e.clientX-r.left)*k).toFixed(1),+(rvBox.y+(e.clientY-r.top)*k).toFixed(1)];rvSave({at:at});setTimeout(function(){rvGo(1)},450)});
   // Tip correction learned from the darts you drag into place: how far past (or short of) the seen tip the dart really is, in mm
-  var TKEY='darts-tip-v2',tip=(function(){try{return JSON.parse(localStorage.getItem(TKEY))||{al:0,ac:0,n:0}}catch(e){return {al:0,ac:0,n:0}}})();
+  var TKEY='darts-tip-v3',tip=(function(){try{return JSON.parse(localStorage.getItem(TKEY))||{al:0,ac:0,n:0}}catch(e){return {al:0,ac:0,n:0}}})();
   function frame(d){ // board point of the seen tip, plus the dart's direction on the board (towards the tip) and its sideways direction
     var b=ap(Hi,d.rx,d.ry),q=ap(Hi,d.rx+d.ax*20,d.ry+d.ay*20),dx=q[0]-b[0],dy=q[1]-b[1],L=Math.hypot(dx,dy)||1;return {b:b,u:[dx/L,dy/L],v:[-dy/L,dx/L]}}
   function setPt(d,bx,by){var q=ap(H,bx,by);d.x=q[0];d.y=q[1];var s=score(bx,by);d.l=short(bx,by);d.v=s[1]}
@@ -2165,7 +2175,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-23-1224';
+var APP_VERSION='2026-12-23-1227';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
