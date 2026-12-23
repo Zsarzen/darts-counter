@@ -1295,18 +1295,20 @@ plConnect();
 
 </script>
 <!-- 180 celebration -->
-<canvas id="c180" aria-hidden="true"></canvas>
+<canvas id="f180" aria-hidden="true"></canvas><canvas id="c180" aria-hidden="true"></canvas>
 <style>
 /* 180 celebration: drawn over the score card of the player who threw it; taps go through */
 #c180{position:fixed;z-index:14;display:none;pointer-events:none}
-#c180.on{display:block}
+#f180{position:fixed;inset:0;width:100%;height:100%;z-index:13;display:none;pointer-events:none}
+#c180.on,#f180.on{display:block}
 </style>
 <script>
 // 180 celebration, inside the score card of the player who threw it: a dartboard rolls in from the right and squeezes
-// into the 0 of 180, then the score is back. window.play180(player number, from 0) starts it.
+// into the 0 of 180, then the score is back.
+// Fireworks go up over the whole match when the 180 is complete. window.play180(player number, from 0) starts it.
 (function(){
   var cv=document.getElementById('c180'),g=cv.getContext('2d'),raf=0,t0=0,W=0,H=0,L=null,who=0;
-  var ROLL=.62,SQ=.44,SDUR=.26,END=2,IN=.1,OUT=.18;   // seconds
+  var ROLL=.62,SQ=.44,SDUR=.26,END=2.5,FEND=3,IN=.1,OUT=.18;   // seconds
   var RED='#d3262c',GRN='#1e7b45',CRM='#efe3c4',BLK='#191919';
   var Z={x:.2745,y:.4035,w:.2205,h:.4185};         // the 0 of Oswald Bold, in ems: middle (from its left edge and the baseline) and half sizes
   var RAD=[.1,.582,.629,.953,1],THK=[.1,.5,.6,.88,1];   // ring edges as a share of the radius: round board, and the 0
@@ -1344,9 +1346,26 @@ plConnect();
     board(x,L.zy,k,(x-L.zx)/(L.r*Math.PI*2));
     if(L.lw){g.strokeStyle=L.line;g.lineWidth=L.lw*2;g.beginPath();if(g.roundRect)g.roundRect(0,0,W,H,L.rad);else g.rect(0,0,W,H);g.stroke()}
     var o=Math.min(clamp(t/IN),clamp((END-t)/OUT));if(o<1){g.globalCompositeOperation='destination-in';g.globalAlpha=o;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'}}
-  function stop(){cancelAnimationFrame(raf);raf=0;cv.classList.remove('on');L=null;cv.width=cv.height=1}
-  function tick(now){if(!t0)t0=now;var t=(now-t0)/1000;if(t>=END||!place())return stop();draw(t);raf=requestAnimationFrame(tick)}
-  window.play180=function(i){stop();who=i||0;var q=place();if(!q)return;t0=0;cv.classList.add('on');build(q);raf=requestAnimationFrame(tick)};
+  // fireworks: x and y as shares of the screen, moment of the burst, size, colours (outer, inner)
+  var fv=document.getElementById('f180'),h=fv.getContext('2d'),LIT='#35b06a';
+  var FW=[[.22,.46,.70,1,RED,'#fff'],[.79,.38,.88,1.05,CRM,RED],[.50,.64,1.10,1.25,'#fff',LIT],[.15,.78,1.36,.85,LIT,CRM],[.86,.70,1.48,1,RED,CRM],[.42,.36,1.72,.9,CRM,'#fff']];
+  function rnd(i){var x=Math.sin(i*127.1+11.7)*43758.5453;return x-Math.floor(x)}
+  function sky(t){
+    var w=fv.width,H2=fv.height,m=Math.min(w,H2*.62),u=m/393;h.clearRect(0,0,w,H2);h.lineCap='round';
+    FW.forEach(function(b,n){var x=b[0]*w,y=b[1]*H2,d=t-b[2],up=.42;
+      if(d<0&&d>-up){   // the rocket on its way up
+        var at=function(q){q=clamp(q);var e=1-(1-q)*(1-q);return [x+(1-e)*(rnd(n+50)-.5)*w*.12,mix(H2+10*u,y,e)]},a=at(1+d/up),z=at(1+d/up-.13);
+        h.globalAlpha=.9;h.strokeStyle=CRM;h.lineWidth=2.4*u;h.beginPath();h.moveTo(z[0],z[1]);h.lineTo(a[0],a[1]);h.stroke();return}
+      if(d<0||d>1.25)return;
+      [[46,1,b[4],0],[22,.52,b[5],500]].forEach(function(k){var N=k[0],i;
+        function pos(i,q){q=Math.max(0,q);var an=(i+rnd(i+n*70+k[3])*.7)/N*Math.PI*2,v=m*1.3*b[3]*k[1]*(.8+.35*rnd(i+n*90+k[3])),s=v*(1-Math.exp(-3.4*q))/3.4;return [x+Math.cos(an)*s,y+Math.sin(an)*s+m*.17*q*q]}
+        h.globalAlpha=d<.5?1:Math.pow(1-(d-.5)/.75,1.6);h.strokeStyle=k[2];h.lineWidth=2.3*u*(1-.45*d/1.25);h.beginPath();
+        for(i=0;i<N;i++){if(d>.62&&rnd(i*3+n+Math.floor(d*22))<.35)continue;var a=pos(i,d),z=pos(i,d-.12-.06*d);h.moveTo(z[0],z[1]);h.lineTo(a[0],a[1])}h.stroke()})});
+    h.globalAlpha=1}
+  function stop(){cancelAnimationFrame(raf);raf=0;cv.classList.remove('on');fv.classList.remove('on');L=null;cv.width=cv.height=fv.width=fv.height=1}
+  function tick(now){if(!t0)t0=now;var t=(now-t0)/1000;if(t>=FEND||!place())return stop();if(t<END)draw(t);else cv.classList.remove('on');sky(t);raf=requestAnimationFrame(tick)}
+  window.play180=function(i){stop();who=i||0;var q=place();if(!q)return;t0=0;cv.classList.add('on');fv.classList.add('on');build(q);
+    var d=Math.min(2,window.devicePixelRatio||1);fv.width=Math.round(innerWidth*d);fv.height=Math.round(innerHeight*d);raf=requestAnimationFrame(tick)};
 })();
 </script>
 <!-- /180 celebration -->
@@ -2232,7 +2251,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-23-1440';
+var APP_VERSION='2026-12-23-1450';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
