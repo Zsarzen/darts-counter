@@ -527,8 +527,12 @@ body[data-g=tgt] #tgk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
 #tgk .tgu{grid-column:1/-1;font:600 16px Barlow,sans-serif;background:transparent!important;border:2px solid #444!important;color:#bbb}
 #tgk button:disabled{opacity:.35}
 @media(max-width:820px){body[data-v=play][data-g=tgt]:not([data-in=board]) #tgk{flex:1;min-height:0;grid-auto-rows:auto minmax(0,1fr) minmax(0,1fr) 48px}}
-.card .co.tgc span{display:inline!important;color:#bbb}
-.card .co.tgc b{background:var(--red)!important;font-size:30px!important;padding:4px 14px!important;letter-spacing:.02em}
+/* the target itself, readable from the throwing line */
+#tgb{display:flex;align-items:center;justify-content:space-between;background:var(--red);color:#fff;border-radius:20px;padding:10px 20px;margin-bottom:10px}
+#tgb[hidden]{display:none}
+#tgb span{font:600 18px Barlow,sans-serif}
+#tgb b{font:700 clamp(76px,27vw,132px)/1 Oswald,sans-serif}
+@media(max-width:820px) and (max-height:700px){#tgb{padding:4px 18px}#tgb b{font-size:72px}}
 .rlab{display:grid;gap:4px;font-weight:600}
 .tgtile b{color:#fff}
 /* Score celebrations: 26, 81 (TATA), 180. Same look as the home screen tiles; the match stays visible and taps go through */
@@ -591,6 +595,58 @@ body[data-v=settings] #game,body[data-v=settings] #logband,body[data-v=settings]
   .card .nm{font-size:20px}
   .card .st{font-size:13px}
 }
+/* Phones: with 3+ players only the one throwing gets the big card, so the board and the keys keep their size.
+   Random target uses the slim rows for everyone, because the target is the big thing there. */
+@media(max-width:820px){
+  body[data-v=play]:not([data-n=few]) #cards,body[data-v=play][data-g=tgt] #cards{gap:6px}
+  body[data-v=play]:not([data-n=few]) .card:not(.cur),body[data-v=play][data-g=tgt] .card{padding:4px 14px 4px 8px;border-radius:14px}
+  :is(body[data-v=play]:not([data-n=few]) .card:not(.cur),body[data-v=play][data-g=tgt] .card) :is(.pips,.bx small){display:none}
+  :is(body[data-v=play]:not([data-n=few]) .card:not(.cur),body[data-v=play][data-g=tgt] .card) .mid{display:flex;align-items:center;gap:10px}
+  :is(body[data-v=play]:not([data-n=few]) .card:not(.cur),body[data-v=play][data-g=tgt] .card) .nm{flex:1;min-width:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  :is(body[data-v=play]:not([data-n=few]) .card:not(.cur),body[data-v=play][data-g=tgt] .card) .st{flex:none;margin:0}
+  :is(body[data-v=play]:not([data-n=few]) .card:not(.cur),body[data-v=play][data-g=tgt] .card) .pill.lp{border:0;background:none;padding:0}
+  :is(body[data-v=play]:not([data-n=few]) .card:not(.cur),body[data-v=play][data-g=tgt] .card) .pill.lp b{font-size:18px;color:#b8b8b8}
+  :is(body[data-v=play]:not([data-n=few]) .card:not(.cur),body[data-v=play][data-g=tgt] .card) .bx{min-width:30px;padding:3px 6px}
+  :is(body[data-v=play]:not([data-n=few]) .card:not(.cur),body[data-v=play][data-g=tgt] .card) .bx b{font-size:18px}
+  :is(body[data-v=play]:not([data-n=few]) .card:not(.cur),body[data-v=play][data-g=tgt] .card) .rm{font-size:36px;line-height:1.1}
+  body[data-v=play][data-n=few][data-g=tgt] .card .rm{font-size:48px}
+  /* 5 or 6 players: the one throwing on top, the others two in a row */
+  body[data-v=play][data-n=many] #cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body[data-v=play][data-n=many] .card.cur{grid-column:1/-1;order:-1}
+  body[data-v=play][data-n=many] .card:not(.cur) .st{display:none}
+}
+@media(max-width:820px){body[data-v=play]:not([data-n=few]) #tgb{padding:4px 18px}body[data-v=play]:not([data-n=few]) #tgb b{font-size:72px}}
+/* short phones with 3+ players: others side by side, tighter rows */
+@media(max-width:820px) and (max-height:700px){
+  body[data-v=play]:not([data-n=few]) #game.band{padding-block:8px}
+  body[data-v=play]:not([data-n=few]) #cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body[data-v=play][data-n=many] #cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body[data-v=play]:not([data-n=few]) .card.cur{grid-column:1/-1;order:-1}
+  body[data-v=play]:not([data-n=few]) .card.cur .rm{font-size:60px}
+  body[data-v=play]:not([data-n=few]) .card:not(.cur){padding-block:0}
+  body[data-v=play]:not([data-n=few]) .card:not(.cur) .st,body[data-v=play][data-n=many] .card:not(.cur) .sl{display:none}
+  body[data-v=play][data-n=many] .card:not(.cur){grid-template-columns:minmax(0,1fr) auto;padding-inline:10px;gap:0 6px}
+  body[data-v=play][data-n=many] .card:not(.cur) .mid{grid-column:1}
+  body[data-v=play][data-n=many] .card:not(.cur) .rm{grid-column:2;font-size:26px}
+  body[data-v=play][data-n=many] .card:not(.cur) .nm{font-size:15px}
+  body[data-v=play]:not([data-n=few]) .intog{margin-top:6px}
+  body[data-v=play]:not([data-n=few]) .intog button{min-height:34px}
+  body[data-v=play]:not([data-n=few]) #tgb{margin-bottom:6px;padding-block:0 6px}
+  body[data-v=play]:not([data-n=few]) #tgb b{font-size:56px}
+  body[data-v=play][data-g=tgt]:not([data-n=few]) .card.cur .rm{font-size:36px}
+  body[data-v=play]:not([data-n=few]) .kp{margin-top:6px;padding:8px}
+  body[data-v=play]:not([data-n=few]) .turn{margin-top:6px}
+  body[data-v=play]:not([data-n=few]) .slot{height:34px}
+  body[data-v=play]:not([data-n=few]) .acts button{min-height:44px}
+  body[data-v=play][data-g=tgt] #tgb{margin-bottom:6px;padding-block:0 6px}
+  body[data-v=play][data-g=tgt] #tgb b{font-size:56px}
+  body[data-v=play][data-g=tgt][data-n=few] .card{padding-block:0}
+  body[data-v=play][data-g=tgt][data-n=few] .card .rm{font-size:40px}
+  body[data-v=play][data-g=tgt] .intog,body[data-v=play][data-g=tgt] .turn{margin-top:6px}
+  body[data-v=play][data-g=tgt] .slot{height:34px}
+}
+/* the camera row on top already shows the darts */
+body.lbd .turn:has(.slot){display:none}
 </style>
 </head>
 <body data-v="menu">
@@ -686,6 +742,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
   <section aria-label="Scores">
     <div id="bullbox"><h2>Throw for the bull</h2><p id="bmsg"></p><div id="bullbtns"></div></div>
     <div class="playonly">
+    <div id="tgb" hidden><span>Target</span><b></b></div>
     <div id="cards"></div>
     <div class="intog" id="intog"><button type="button" data-in="kp">Keypad</button><button type="button" data-in="board">Board</button></div>
     <div class="kp">
@@ -1144,6 +1201,8 @@ function render(){
   const ringOn=atc()&&!!m.ring;$('hitb').style.display=ringOn?'':'none';$('done').style.display=ringOn?'none':'';
   if(ringOn){$('hitb').textContent=tgt?'Hit '+(tgt===25?'Bull':RING[m.ring][1]+tgt):'Hit';$('hitb').disabled=!tgt}
   if(tgm()){$('tgk').querySelectorAll('[data-h]').forEach(b=>b.disabled=m.won!==null||m.pend.length>0)}
+  $('tgb').hidden=!TT;if(TT)$('tgb').lastChild.textContent=TGL(TT);
+  document.body.dataset.n=n()>4?'many':n()>2?'some':'few';
   $('cards').innerHTML=m.players.map((p,i)=>{
     const on=i===c&&m.won===null,rr=atc()?tLabel(hitsOf(i)+(on?m.pend.filter(d=>d.hit).length:0)):tgm()?tTot(i)+(on?m.pend.filter(d=>d.hit).length:0):(on?left:rem(i));
     const last=[...m.turns].reverse().find(t=>t.p===i);
@@ -1156,7 +1215,7 @@ function render(){
       <div class="st">${atc()?atcStat(i):tgm()?`<span class="pill lp"><small>Last</small><b>${last?last.hits+'/3':'–'}</b></span>`:`<span class="pill lp"><small>Last</small><b>${last?(last.bust?'Bust':last.pts):'–'}</b></span>`}</div>
       </div>
       <div class="rm">${rr}</div>
-      <div class="co${on&&TT?' tgc':''}">${on&&TT?`<span>Target</span><b>${TGL(TT)}</b>`:co?'<span>Checkout</span>'+co.split(', ').map(x=>`<b>${x}</b>`).join(''):''}</div></div>`;
+      <div class="co">${co?'<span>Checkout</span>'+co.split(', ').map(x=>`<b>${x}</b>`).join(''):''}</div></div>`;
   }).join('');
   for(let i=0;i<3;i++){const d=m.pend[i];$('s'+i).textContent=d?d.l:'–';$('s'+i).className='slot'+(d?' on':'')+(d&&d.sm&&d.sm[2]?' uns':'')}
   const over=m.won!==null;
@@ -1347,31 +1406,34 @@ plConnect();
 #livebar{display:flex;gap:8px;align-items:center;margin:0 0 10px}
 #livebar[hidden]{display:none}
 #livebar span{font:700 14px Oswald,sans-serif;color:#b8b8b8;text-transform:uppercase}
-#livebar button{flex:1;font:700 24px Oswald,sans-serif;min-height:52px;border-color:#333;background:#101010;color:var(--cream)}
+#livebar button{flex:1;font:700 24px Oswald,sans-serif;min-height:52px;border:0;border-radius:14px;background:#242424;color:var(--cream)}
 #livebar button.uns,.slot.on.uns{background:#ffc400;color:#000;border-color:#ffc400}
 #livebar .lbw{flex:2;color:var(--cream);font-size:17px}
 #livebar [data-emp]{font-size:18px}
 #livebar small{display:none}
 #livebar .lbcal{flex:none;width:52px;padding:0;font-size:0}
-#fixp{position:fixed;inset:0;z-index:22;background:rgba(0,0,0,.7);display:flex;align-items:flex-start;justify-content:center;padding:calc(max(12px,env(safe-area-inset-top,0px)) + 8px) 10px 10px}
-#fixp[hidden]{display:none}
-#fixp>div{background:#101010;color:var(--cream);border:2px solid #333;border-radius:14px;padding:12px;width:min(460px,100%)}
-#fixp p{margin:0 0 8px;font-weight:600}
-#fixp .fseg{display:flex;gap:6px;margin-bottom:8px}
-#fixp .fseg button{flex:1;border-color:#444}
-#fixp .fseg button.on{background:var(--cream);color:#000;border-color:var(--cream)}
+#fixp,#linkp{position:fixed;inset:0;z-index:22;background:rgba(0,0,0,.7);display:flex;align-items:flex-start;justify-content:center;padding:calc(max(12px,env(safe-area-inset-top,0px)) + 8px) 10px 10px}
+#linkp{z-index:26}
+#fixp[hidden],#linkp[hidden]{display:none}
+#fixp>div,#linkp>div{background:#141414;color:#fff;border:1px solid #2e2e2e;border-radius:24px;padding:18px 14px 8px;width:min(460px,100%);display:grid;gap:10px}
+#fixp p,#linkp p{margin:0 4px;font:500 16px/1.4 Barlow,sans-serif}
+#fixp p,#linkp p.lh{font:700 22px/1.2 Oswald,sans-serif}
+#fixp button,#linkp button{border:0;border-radius:14px;background:#242424;color:#fff;min-height:54px;width:100%;font-size:17px;transition:transform .12s}
+#fixp button:active,#linkp button:active{transform:scale(.97)}
+#fixp button:disabled{opacity:.35}
+#linkp button.go{background:var(--red)}
+#fixp .fcan,#linkp .fcan{background:none;color:#a6a6a6;min-height:46px}
+#fixp .fseg{display:flex;gap:4px;padding:4px;border-radius:14px;background:#0a0a0a}
+#fixp .fseg button{flex:1;min-height:44px;border-radius:11px;background:none;color:#b8b8b8}
+#fixp .fseg button.on{background:#fff;color:#000}
 #fixp .fgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-#fixp .fgrid button{font:700 20px Oswald,sans-serif;border-color:#333;padding:0;min-height:46px}
-#fixp .fgrid button:nth-last-child(-n+2){grid-column:span 1}
-#fixp .fcan{width:100%;margin-top:8px;border-color:#444}
-#linkp{position:fixed;inset:0;z-index:26;background:rgba(0,0,0,.7);display:flex;align-items:flex-start;justify-content:center;padding:calc(max(12px,env(safe-area-inset-top,0px)) + 8px) 10px 10px}
-#linkp[hidden]{display:none}
-#linkp>div{background:#101010;color:var(--cream);border:2px solid #333;border-radius:14px;padding:14px;width:min(460px,100%);display:grid;gap:10px}
-#linkp p{margin:0}
-#linkp button{border-color:#444;width:100%}
-#linkp .lcode{font:700 64px/1 Oswald,sans-serif;letter-spacing:.12em;text-align:center}
-#linkp .lst{color:#b8b8b8;min-height:1.4em}
-#linkp input{font:700 40px Oswald,sans-serif;text-align:center;letter-spacing:.15em;background:#000;color:var(--cream);border:2px solid #444;border-radius:10px;padding:6px;width:100%}
+#fixp .fgrid button{font:700 22px Oswald,sans-serif;padding:0;min-height:50px}
+#fixp .fgrid [data-fv="25"]{grid-column:span 2}
+#fixp .fgrid [data-fv="0"]{grid-column:span 3}
+#linkp .lcode{font:700 72px/1.1 Oswald,sans-serif;letter-spacing:.12em;text-indent:.12em;text-align:center}
+#linkp .lst{color:#b8b8b8}
+#linkp .lst:empty{display:none}
+#linkp input{font:700 40px Oswald,sans-serif;text-align:center;letter-spacing:.15em;background:#000;color:#fff;border:1px solid #2e2e2e;border-radius:14px;padding:8px;width:100%;outline-offset:0}
 #clink{margin-left:auto;border-color:#555}
 #cshots{margin-left:auto;border-color:#555;padding-left:10px;padding-right:10px;white-space:nowrap}#clink{white-space:nowrap}#cshots:not([hidden])+#clink{margin-left:0}
 #cam .ctop h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1986,9 +2048,9 @@ plConnect();
   function loadPJ(cb){if(window.Peer)return cb(true);var sc=document.createElement('script');sc.src='peerjs.min.js';sc.onload=function(){cb(true)};sc.onerror=function(){cb(false)};document.head.appendChild(sc)}
   var lk=document.createElement('div');lk.id='linkp';lk.className='fixlike';lk.hidden=true;document.body.appendChild(lk);
   function sheet(k,msg){lk.hidden=false;var h='';
-    if(k==='choose')h='<p><b>Camera scoring</b></p><button type="button" data-lk="self" class="go">Use this phone\'s camera</button><button type="button" data-lk="host">Use another iPhone as the camera</button>';
-    else if(k==='host')h='<p>On the <b>camera phone</b>: open this page, tap <b>Camera</b> in the main menu, then <b>Link phone</b>, and type this code:</p><div class="lcode">'+(rCode||'…')+'</div><p class="lst">'+(msg||'Waiting for the camera phone…')+'</p>';
-    else if(k==='join')h='<p>Type the code shown on the <b>scoreboard phone</b>:</p><input id="lkin" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Code"><button type="button" data-lk="join" class="go">Link</button><p class="lst">'+(msg||'')+'</p>'+(linked?'<button type="button" data-lk="unlink">Unlink</button>':'');
+    if(k==='choose')h='<p class="lh">Camera scoring</p><button type="button" data-lk="self" class="go">Use this phone\'s camera</button><button type="button" data-lk="host">Use another iPhone as the camera</button>';
+    else if(k==='host')h='<p class="lh">Link the camera phone</p><p>On the <b>camera phone</b>: open this page, tap <b>Camera</b> in the main menu, then <b>Link phone</b>, and type this code:</p><div class="lcode">'+(rCode||'…')+'</div><p class="lst">'+(msg||'Waiting for the camera phone…')+'</p>';
+    else if(k==='join')h='<p class="lh">Link phone</p><p>Type the code shown on the <b>scoreboard phone</b>:</p><input id="lkin" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Code"><button type="button" data-lk="join" class="go">Link</button><p class="lst">'+(msg||'')+'</p>'+(linked?'<button type="button" data-lk="unlink">Unlink</button>':'');
     lk.innerHTML='<div>'+h+'<button type="button" data-lk="close" class="fcan">'+(k==='host'?'Hide':'Cancel')+'</button></div>';
     if(k==='join'){var i=$('lkin');i.value=cCode||'';setTimeout(function(){i.focus()},50)}}
   lk.addEventListener('click',function(e){var b=e.target.closest('[data-lk]');if(!b)return;var k=b.dataset.lk;
@@ -2030,7 +2092,8 @@ plConnect();
   var sc=document.querySelector('section[aria-label=Scores]');if(sc)sc.insertBefore(lb,sc.firstChild);
   var fp=document.createElement('div');fp.id='fixp';fp.hidden=true;document.body.appendChild(fp);
   var fixI=-1,fixM=1;
-  function liveBar(){var on=live||remote;lb.hidden=!on;if(!on||!window.dartsGame)return;var t=window.dartsGame.turn()||[];
+  function liveBar(){var on=live||remote;lb.hidden=!on;if(!on||!window.dartsGame){document.body.classList.remove('lbd');return}var t=window.dartsGame.turn()||[];
+    document.body.classList.toggle('lbd',document.body.dataset.v==='play'&&!((remote?remWait:waiting)&&t.length));
     lb.innerHTML='<span>'+(remote?(rConn&&rConn.open?'Camera ✓':'Code '+rCode):'Camera')+'</span>'+((remote?remWait:waiting)?'<span class="lbw">Take all darts out first</span><button type="button" data-emp="1">It\'s empty</button>':document.body.dataset.v==='bull'?'<span style="flex:1">Throw at the bull</span>':[0,1,2].map(function(i){var d=t[i];return '<button type="button"'+(d&&d[2]?' class="uns" title="Not sure: check this dart"':'')+' data-fx="'+i+'"'+(i>t.length?' disabled':'')+'>'+(d?(d[1]===0?'Miss':d[1]===3?'T'+d[0]:d[1]===2?(d[0]===25?'Bull':'D'+d[0]):d[0]):'–')+'</button>'}).join(''))+'<button type="button" class="lbcal" data-cal="1" aria-label="Line up the board" title="Line up the board"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg></button>'.replace('class="lbcal"',remote?'class="lbcal" hidden':'class="lbcal"')}
   setInterval(function(){if(live||remote)liveBar()},700);
   /* Keep the camera in step with the scoreboard: when a turn is finished there (a dart typed or tapped in,
@@ -2210,7 +2273,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-23-1500';
+var APP_VERSION='2026-12-23-1820';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
