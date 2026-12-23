@@ -531,14 +531,16 @@ body[data-g=tgt] #tgk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
 .card .co.tgc b{background:var(--red)!important;font-size:30px!important;padding:4px 14px!important;letter-spacing:.02em}
 .rlab{display:grid;gap:4px;font-weight:600}
 .tgtile b{color:#fff}
-/* Score celebrations: 26, 81 (TATA), 180 */
-#celeb{position:fixed;inset:0;z-index:40;display:none;place-items:center;background:#000a}
-#celeb.show{display:grid;animation:cfade 3.6s ease forwards}
-#celeb .cb{position:relative;isolation:isolate}
-#celeb .ct{position:relative;background:#000;border:3px solid #fff;border-radius:22px;padding:6px 38px;font:700 clamp(96px,30vw,200px)/1.05 Oswald,sans-serif;color:#fff;letter-spacing:.02em;animation:cpop .5s cubic-bezier(.3,1.6,.5,1) both}
-#celeb.tata .ct{background:var(--red);font-size:clamp(72px,21vw,170px);padding:14px 30px}
-@keyframes cpop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
-@keyframes cfade{0%,85%{opacity:1}100%{opacity:0}}
+/* Score celebrations: 26, 81 (TATA), 180. Same look as the home screen tiles; the match stays visible and taps go through */
+#celeb{position:fixed;inset:0;z-index:40;display:none;place-items:center;pointer-events:none}
+#celeb.show{display:grid;animation:cfade 3s ease forwards}
+#celeb .ct{position:relative;width:min(78vw,400px);background:#141414;border:1px solid #2e2e2e;border-radius:28px;padding:34px 0 22px;text-align:center;font:700 clamp(112px,34vw,176px)/1 Oswald,sans-serif;color:#fff;box-shadow:0 18px 50px #000d,0 0 0 6px #0006;animation:cpop .38s cubic-bezier(.22,.8,.24,1) both}
+#celeb .ct::before{content:"";position:absolute;top:22px;left:26px;width:34px;height:5px;border-radius:3px;background:#6a6a6a}
+#celeb.fw .ct::before{background:var(--red)}
+#celeb.tata .ct{background:var(--red);border-color:var(--red)}
+#celeb.tata .ct::before{background:#fff}
+@keyframes cpop{from{transform:translateY(24px) scale(.94);opacity:0}}
+@keyframes cfade{0%,90%{opacity:1}100%{opacity:0}}
 /* Settings gear: small, bottom right of the home screen */
 #toset{justify-self:end;margin-top:6px;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;border:1px solid #2a2a2a;background:#101010e6;color:#8a8a8a;display:grid;place-items:center;transition:transform .3s}
 #toset:active{transform:rotate(60deg) scale(.94);color:#fff}
@@ -1085,7 +1087,7 @@ function celebrate(pts,d){
   if(c.d&&(!d||d.slice().sort().join()!==c.d.split(',').sort().join()))return;const el=$('celeb');
   el.querySelector('.ct').textContent=c.t;el.classList.toggle('tata',!!c.red);el.classList.toggle('fw',pts===180);if(pts===180&&window.fire180)fire180();
   el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
-  clearTimeout(celebT);celebT=setTimeout(()=>el.classList.remove('show'),pts===180?3000:3600);
+  clearTimeout(celebT);celebT=setTimeout(()=>el.classList.remove('show'),3000);
 }
 function goHome(){if(st.view==='home')return;slide(()=>{st.view='home';save();render()},true)}
 const MC=['#ffd23f','#4cc9f0','#ff7ab6','#b8f35b','#c77dff','#ff9f1c'];
@@ -1196,7 +1198,6 @@ function start(d){
   $('fsets').innerHTML=[1,2,3,4,5,6,7].map(i=>`<option value="${i}">${i}</option>`).join('');
   $('flegs').innerHTML=[1,2,3,4,5,6,7].map(i=>`<option value="${i}">${i}</option>`).join('');
   $('keys').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','OK'].map(k=>`<button type="button" data-k="${k}"${k==='OK'?' class="go"':''} aria-label="${k==='⌫'?'Delete':k==='OK'?'Enter score':k}">${k}</button>`).join('');
-  $('celeb').addEventListener('click',()=>{clearTimeout(celebT);$('celeb').classList.remove('show')});
   $('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)});
   $('board').addEventListener('click',e=>{if(st.view==='bull')return bullTap(e);const t=e.target.closest('[data-s]');if(t)dart(+t.dataset.s,+t.dataset.m)});
   $('miss').onclick=()=>dart(0,0);
@@ -1299,8 +1300,6 @@ plConnect();
 /* Fireworks behind the 180 pop-up; the match stays visible and taps go through */
 #f180{position:fixed;inset:0;width:100%;height:100%;z-index:39;display:none;pointer-events:none}
 #f180.on{display:block}
-#celeb.fw{background:none;pointer-events:none}
-#celeb.fw.show{animation-duration:3s}
 </style>
 <script>
 // Fireworks over the match for a 180. window.fire180() starts them.
@@ -2211,7 +2210,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-23-1455';
+var APP_VERSION='2026-12-23-1500';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
