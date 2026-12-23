@@ -1302,121 +1302,72 @@ plConnect();
 #c180.on{display:block}
 </style>
 <script>
-// 180 celebration: three darts land in the treble 20 (60, 120), then the 180 slams in. window.play180(name) starts it.
+// 180 celebration: three darts land in the treble 20 while the score counts 60, 120, 180;
+// then the view pulls back until the board itself is the 0 of the 180. window.play180(name) starts it.
 (function(){
   var cv=document.getElementById('c180'),g=cv.getContext('2d'),raf=0,t0=0,W=0,H=0,L=null,who='';
-  var LAND=[.42,.80,1.14],FLY=.2,SLAM=1.46,END=4.6,OUT=.35;
-  var AIM=[[-9.5,-103.6,13],[.6,-102.2,-2],[10,-103.8,-15]];   // x, y on the board in mm, lean in degrees
-  var ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],RED='#d3262c',GRN='#1e7b45',CRM='#efe3c4';
+  var LAND=[.4,.88,1.62],FLY=.13,PULL=2.12,DUR=.8,END=4.7,OUT=.2;   // a longer wait before the last dart
+  var AIM=[[-9.2,-103.9,9],[1.2,-101.9,-3],[9.6,-103.4,-13]];        // x, y on the board in mm, lean in degrees
+  var ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],RED='#d3262c',GRN='#1e7b45',CRM='#efe3c4',BLK='#191919';
   function clamp(x){return x<0?0:x>1?1:x}
-  function out(x){return 1-Math.pow(1-clamp(x),3)}
-  function rnd(i){var x=Math.sin(i*127.1+11.7)*43758.5453;return x-Math.floor(x)}
-  function layer(w,h){var c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c}
+  function ease(x){x=clamp(x);return x<.5?16*Math.pow(x,5):1-Math.pow(2-2*x,5)/2}
+  function mix(a,b,k){return a+(b-a)*k}
   function font(px){return '700 '+px+'px Oswald, Impact, sans-serif'}
+  function wid(s,px){g.font=font(px);return g.measureText(s).width}
 
-  // everything that doesn't change is drawn once
   function build(){
     var d=Math.min(2,window.devicePixelRatio||1);W=cv.width=Math.round(innerWidth*d);H=cv.height=Math.round(innerHeight*d);
-    L={};L.s=Math.min(W/130,H/245);L.oy=H*.40+103*L.s;   // treble 20 sits a bit above the middle
-    // board, a little larger than the screen so it can zoom and shake
-    var m=L.m=Math.round(Math.max(W,H)*.06),b=L.board=layer(W+2*m,H+2*m),c=b.getContext('2d');
-    c.fillStyle='#050505';c.fillRect(0,0,b.width,b.height);c.translate(m+W/2,m+L.oy);c.scale(L.s,L.s);
-    c.fillStyle='#0d0d0d';c.beginPath();c.arc(0,0,226,0,7);c.fill();
+    g.font=font(1000);var b=g.measureText('180'),cap=b.actualBoundingBoxAscent/1000;L={cap:cap};
+    // close-up: board on top, score underneath
+    L.edge=H*.68;L.s0=Math.min(W/72,L.edge/98);L.x0=W/2;L.y0=L.edge*.36+103*L.s0;
+    var pad=Math.max(W*.07,(W-H*.62)/2);
+    L.f0=Math.min((H-L.edge)*.66/cap,(W-2*pad)/(wid('180',1000)/1000));L.nx0=pad;L.ny0=L.edge+(H-L.edge)*.47+L.f0*cap/2;
+    // final: 1, 8 and the board as 0, as wide as the screen allows
+    var gap=.05,w18=wid('18',1000)/1000,f=L.f1=Math.min(W*.87/(w18+gap+cap),H*.5/cap),tot=f*(w18+gap+cap);
+    L.nx1=(W-tot)/2;L.ny1=H*.47+f*cap/2;L.s1=f*cap/2/170;L.x1=L.nx1+f*(w18+gap)+f*cap/2;L.y1=L.ny1-f*cap/2;
+  }
+  function board(x,y,s){
+    g.save();g.translate(x,y);g.scale(s,s);
+    g.fillStyle=BLK;g.beginPath();g.arc(0,0,170,0,7);g.fill();
     ORDER.forEach(function(n,i){var a=(-99+i*18)*Math.PI/180,e=a+Math.PI/10,k=i%2===0;
-      [[17,99,0],[99,107,1],[107,162,0],[162,170,1]].forEach(function(r){c.fillStyle=r[2]?(k?RED:GRN):(k?'#171615':CRM);
-        c.beginPath();c.arc(0,0,r[1],a,e);c.arc(0,0,r[0],e,a,true);c.closePath();c.fill()})});
-    c.fillStyle=GRN;c.beginPath();c.arc(0,0,17,0,7);c.fill();c.fillStyle=RED;c.beginPath();c.arc(0,0,8,0,7);c.fill();
-    // sisal grain
-    for(var i=0;i<5200;i++){var a=rnd(i)*Math.PI*2,r=Math.sqrt(rnd(i+9000))*170;if(Math.sin(a)*r>60)continue;c.fillStyle=i%2?'rgba(255,255,255,.055)':'rgba(0,0,0,.11)';c.fillRect(Math.cos(a)*r,Math.sin(a)*r,.55,.55)}
-    // wires, with a thin shadow
-    [['rgba(0,0,0,.5)',1,.5],['#b9bcc0',.62,0]].forEach(function(w){c.strokeStyle=w[0];c.lineWidth=w[1];c.beginPath();
-      for(var i=0;i<20;i++){var a=(-99+i*18)*Math.PI/180;c.moveTo(Math.cos(a)*17+w[2],Math.sin(a)*17+w[2]);c.lineTo(Math.cos(a)*170+w[2],Math.sin(a)*170+w[2])}
-      [8,17,99,107,162,170].forEach(function(r){c.moveTo(r+w[2],w[2]);c.arc(w[2],w[2],r,0,Math.PI*2)});c.stroke()});
-    c.fillStyle='#f4f4f4';c.textAlign='center';c.textBaseline='middle';c.font=font(25);
-    ORDER.forEach(function(n,i){var a=(-90+i*18)*Math.PI/180;c.save();c.translate(Math.cos(a)*190,Math.sin(a)*190);if(i>4&&i<16)c.rotate(a-Math.PI/2);else c.rotate(a+Math.PI/2);c.fillText(n,0,0);c.restore()});
-    // spotlight on the treble
-    c.setTransform(1,0,0,1,0,0);var v=c.createRadialGradient(m+W/2,m+H*.42,W*.12,m+W/2,m+H*.42,Math.min(Math.max(W*.95,H*.62),H*.8));
-    v.addColorStop(0,'rgba(255,236,200,.10)');v.addColorStop(.35,'rgba(0,0,0,.12)');v.addColorStop(1,'rgba(0,0,0,.88)');c.fillStyle=v;c.fillRect(0,0,b.width,b.height);
-    L.dart=dart();L.shadow=shadow(L.dart);
-    number();
-  }
-  // one dart, point at the top, seen from slightly below; it widens towards the flight because that end is nearer
-  function dart(){
-    var u=L.s*1.35,w=layer(46*u,104*u),c=w.getContext('2d');c.scale(u,u);c.translate(23,1);
-    function bar(y0,y1,a,b,cols){var q=c.createLinearGradient(-b,0,b,0);cols.forEach(function(k,i){q.addColorStop(i/(cols.length-1),k)});c.fillStyle=q;c.beginPath();c.moveTo(-a,y0);c.lineTo(a,y0);c.lineTo(b,y1);c.lineTo(-b,y1);c.closePath();c.fill()}
-    // flight: two wide wings and two seen edge-on
-    function wing(sx,k){c.fillStyle=k;c.beginPath();c.moveTo(0,63);c.lineTo(sx*19,74);c.quadraticCurveTo(sx*21.5,88,sx*17,99);c.lineTo(0,92);c.closePath();c.fill()}
-    wing(-1,'#a5181d');wing(1,'#e0343a');
-    c.fillStyle='rgba(255,255,255,.92)';[-1,1].forEach(function(s){c.beginPath();c.moveTo(s*3,79);c.lineTo(s*18.6,84);c.lineTo(s*18.3,88.5);c.lineTo(s*3,83);c.closePath();c.fill()});
-    c.fillStyle='#5f0d10';c.beginPath();c.moveTo(-1.1,61);c.lineTo(1.1,61);c.lineTo(2.6,102);c.lineTo(-2.6,102);c.closePath();c.fill();
-    bar(0,15,.25,1.05,['#666','#f3f3f3','#777']);
-    bar(14,17,1.6,2.7,['#555','#eee','#444']);bar(17,46,2.8,3.7,['#3a3d42','#d9dde2','#8b9097','#25272b']);bar(46,49,3.5,2.4,['#444','#ddd','#333']);
-    c.fillStyle='rgba(0,0,0,.5)';for(var y=20;y<44;y+=2.3)c.fillRect(-3.7,y,7.4,.85);
-    c.fillStyle='rgba(255,255,255,.35)';c.fillRect(-1.2,17,.9,29);
-    bar(49,66,1.7,2.2,['#111','#666','#0a0a0a']);
-    return w}
-  function shadow(src){var k=.25,a=layer(src.width*k+16,src.height*k+16),c=a.getContext('2d');c.globalAlpha=.09;
-    for(var x=-3;x<=3;x+=1.5)for(var y=-3;y<=3;y+=1.5)c.drawImage(src,8+x,8+y,src.width*k,src.height*k);
-    c.globalAlpha=1;c.globalCompositeOperation='source-in';c.fillStyle='#000';c.fillRect(0,0,a.width,a.height);return a}
-  // the big 180 with a red block shadow
-  function number(){
-    var f=Math.min(W*.6,H*.5),c=layer(1,1).getContext('2d');c.font=font(f);var w=c.measureText('180').width,dp=f*.075;
-    var a=L.num=layer(w+f*.3,f*1.28);c=a.getContext('2d');c.font=font(f);c.textAlign='center';c.textBaseline='alphabetic';c.lineJoin='round';
-    var x=a.width/2,y=f*1.02;L.f=f;
-    for(var i=Math.ceil(dp);i>0;i--){c.fillStyle=c.strokeStyle=i>dp*.92?'#4d0a0d':'#b01d22';c.lineWidth=f*.035;c.strokeText('180',x,y+i);c.fillText('180',x,y+i)}
-    c.strokeStyle='#0a0a0a';c.lineWidth=f*.035;c.strokeText('180',x,y);
-    var q=c.createLinearGradient(0,y-f*.85,0,y);q.addColorStop(0,'#fff');q.addColorStop(.62,'#fff');q.addColorStop(1,'#d9d2c0');c.fillStyle=q;c.fillText('180',x,y);
-  }
-  function text(s,x,y,px,col,gap){g.font=font(px);g.fillStyle=col;g.textBaseline='middle';if(!gap){g.textAlign='center';g.fillText(s,x,y);return}
-    g.textAlign='left';var w=-gap,i;for(i=0;i<s.length;i++)w+=g.measureText(s[i]).width+gap;x-=w/2;for(i=0;i<s.length;i++){g.fillText(s[i],x,y);x+=g.measureText(s[i]).width+gap}}
+      (k?[[99,107,RED],[162,170,RED]]:[[17,99,CRM],[99,107,GRN],[107,162,CRM],[162,170,GRN]]).forEach(function(r){g.fillStyle=r[2];g.beginPath();g.arc(0,0,r[1],a,e);g.arc(0,0,r[0],e,a,true);g.closePath();g.fill()})});
+    g.strokeStyle='#000';g.lineWidth=.9;g.beginPath();
+    for(var i=0;i<20;i++){var a=(-99+i*18)*Math.PI/180;g.moveTo(Math.cos(a)*17,Math.sin(a)*17);g.lineTo(Math.cos(a)*170,Math.sin(a)*170)}
+    [99,107,162].forEach(function(r){g.moveTo(r,0);g.arc(0,0,r,0,Math.PI*2)});g.stroke();
+    g.fillStyle=GRN;g.beginPath();g.arc(0,0,17,0,7);g.fill();g.stroke();g.fillStyle=RED;g.beginPath();g.arc(0,0,7.5,0,7);g.fill();
+    g.restore()}
+  // outline of a dart, point at 0,0, hanging down; w widens it a little so it stays visible when small
+  function shape(w){g.beginPath();[[.25,0],[1,13],[2.1,15],[2.5,17],[2.5,36],[1.3,39],[1.3,50],[8.6,57],[9.4,70],[1.6,66]].forEach(function(p,i){g[i?'lineTo':'moveTo'](p[0]*w,p[1])});
+    [[1.6,66],[9.4,70],[8.6,57],[1.3,50],[1.3,39],[2.5,36],[2.5,17],[2.1,15],[1,13],[.25,0]].forEach(function(p){g.lineTo(-p[0]*w,p[1])});g.closePath()}
+  function dart(p,x,y,s,t,land,w){
+    var d=t-land;if(d<-FLY)return;var e=d<0?-d/FLY:0,wob=d>0?Math.exp(-d*13)*Math.sin(d*70)*.075:0,a=p[2]*Math.PI/180+wob;
+    // the shadow is away from the dart in the air and meets it at the point when it lands
+    g.save();g.translate(x+(p[0]+34*e)*s,y+(p[1]+26*e)*s);g.scale(s,s);g.rotate(a-.36);g.fillStyle='rgba(0,0,0,.34)';shape(w);g.fill();g.restore();
+    g.save();g.translate(x+p[0]*s*(1+e),y+(p[1]+82*e)*s);var k=s*(1+1.5*e);g.scale(k,k);g.rotate(a);
+    g.lineJoin='round';g.strokeStyle='#000';g.lineWidth=1.5;shape(w);g.stroke();g.fillStyle='#fff';g.fill();
+    g.fillStyle='#c4c4c4';g.beginPath();g.moveTo(0,50);g.lineTo(1.3*w,50);g.lineTo(8.6*w,57);g.lineTo(9.4*w,70);g.lineTo(0,65.3);g.closePath();g.fill();
+    g.fillStyle='#000';for(var i=0;i<5;i++)g.fillRect(-2.5*w,20+i*3,5*w,1);
+    g.restore()}
 
   function draw(t){
-    var k=t-SLAM,i,sx=0,sy=0,unit=W/393<H/640?W/393:H/640;
-    LAND.concat(SLAM+.1).forEach(function(h,j){var d=t-h;if(d>0&&d<.6){var a=(j===3?13:5)*unit*Math.exp(-d*9);sx+=Math.sin(d*75+j)*a*.6;sy+=Math.cos(d*68)*a}});
-    var z=1+.07*out(t/1.5)+.012*Math.max(0,k);
+    var e=ease((t-PULL)/DUR),s=L.s0*Math.pow(L.s1/L.s0,e),q=(s-L.s1)/(L.s0-L.s1),x=mix(L.x1,L.x0,q),y=mix(L.y1,L.y0,q),kick=0;
+    LAND.forEach(function(h){var d=t-h;if(d>=0&&d<.14)kick=-Math.sin(d/.14*Math.PI)*H*.006});
     g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,H);
-    g.save();g.translate(W/2+sx,H*.4+sy);g.scale(z,z);g.translate(-W/2,-H*.4);
-    g.drawImage(L.board,-L.m,-L.m);
-    var ds=1/1.35;
-    AIM.forEach(function(p,i){var d=t-LAND[i];if(d<0)return;var px=W/2+p[0]*L.s,py=L.oy+p[1]*L.s,wob=Math.exp(-d*9)*Math.sin(d*62)*.09;
-      var q=L.shadow,kk=4*ds;g.save();g.translate(px,py);g.rotate(p[2]*Math.PI/180-.34+wob);g.globalAlpha=.6;g.drawImage(q,-q.width*kk/2,-8*kk,q.width*kk,q.height*kk);g.restore()});
-    AIM.forEach(function(p,i){var d=t-LAND[i];if(d<-FLY)return;var px=W/2+p[0]*L.s,py=L.oy+p[1]*L.s,a=p[2]*Math.PI/180;
-      if(d<0){for(var j=3;j>=0;j--)fly(px,py,a,p,clamp((d+FLY-j*.014)/FLY),j?.16:1);return}
-      g.save();g.translate(px,py);g.rotate(a+Math.exp(-d*9)*Math.sin(d*62)*.09);g.drawImage(L.dart,-L.dart.width*ds/2,-L.s,L.dart.width*ds,L.dart.height*ds);g.restore();
-      if(d<.32){g.globalAlpha=1-d/.32;g.strokeStyle='#fff';g.lineWidth=L.s*1.1*(1-d/.32);g.beginPath();g.arc(px,py,L.s*(3+15*out(d/.32)),0,7);g.stroke();g.globalAlpha=1}});
-    g.restore();
-    // running total
-    [60,120].forEach(function(n,i){var d=t-LAND[i],e=(i?SLAM:LAND[1])-LAND[i];if(d<0||d>e)return;var s=1+.5*(1-out(d/.16));
-      g.save();g.translate(W/2,H*.915);g.scale(s,s);g.globalAlpha=clamp(d/.05);g.shadowColor='#000';g.shadowBlur=24*unit;text(String(n),0,0,88*unit,'#fff');g.restore()});
-    if(k>0)slam(k,unit,sx,sy);
-    // fade in, and out to the match behind it
-    if(t<.16){g.globalAlpha=1-t/.16;g.fillStyle='#000';g.fillRect(0,0,W,H)}
-    if(t>END-OUT){g.globalCompositeOperation='destination-in';g.globalAlpha=clamp((END-t)/OUT);g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'}
-    g.globalAlpha=1}
-  function fly(px,py,a,p,q,al){var e=1-q,s=(1+2.6*e*e+.5*e)/1.35;g.save();g.globalAlpha=al*clamp(q*5);g.translate(px+p[0]*L.s*2.6*e,py+H*.62*e);g.rotate(a*(1+e));g.scale(s,s);g.drawImage(L.dart,-L.dart.width/2,-L.s*1.35);g.restore()}
-  function slam(k,u,sx,sy){
-    var cx=W/2,cy=H*.44,i;
-    g.globalAlpha=.86*out(k/.2);g.fillStyle='#000';g.fillRect(0,0,W,H);
-    var h=clamp((k-.1)/.55);
-    if(k>.1){var r=g.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H*.5)*.72);r.addColorStop(0,'rgba(211,38,44,.55)');r.addColorStop(1,'rgba(211,38,44,0)');g.globalAlpha=.55+.45*(1-h);g.fillStyle=r;g.fillRect(0,0,W,H);
-      // light rays, turning slowly
-      g.save();g.translate(cx,cy);g.rotate(k*.10);g.globalAlpha=.10*out((k-.1)/.4);g.fillStyle='#ffd9b0';var R=Math.hypot(W,H);for(i=0;i<20;i+=2){var a=i*Math.PI/10;g.beginPath();g.moveTo(0,0);g.arc(0,0,R,a,a+Math.PI/10);g.closePath();g.fill()}g.restore();
-      [[0,'#fff',12],[.09,RED,20]].forEach(function(w){var q=(k-.1-w[0])/.6;if(q<=0||q>=1)return;g.globalAlpha=1-q;g.strokeStyle=w[1];g.lineWidth=w[2]*u*(1-q);g.beginPath();g.arc(cx,cy,L.f*.3+out(q)*Math.max(W,H)*.6,0,7);g.stroke()});
-      // confetti in the board's colours
-      for(i=0;i<150;i++){var d=k-.1,an=-Math.PI*(.06+.88*rnd(i)),v=(420+900*rnd(i+100))*u,drag=(1-Math.exp(-2.6*d))/2.6,x=cx+Math.cos(an)*v*drag*.8,y=cy+Math.sin(an)*v*drag*1.05+115*u*d*d+20*u*d;
-        if(y>H+20*u)continue;g.save();g.translate(x+Math.sin(d*4+i)*9*u*d,y);g.rotate(i+d*(3+6*rnd(i+300)));g.scale(1,Math.cos(d*(6+5*rnd(i+400))+i));g.globalAlpha=1;g.fillStyle=[RED,CRM,GRN,'#fff',RED][i%5];var b=(5+6*rnd(i+200))*u;g.fillRect(-b/2,-b*.9,b,b*1.8);g.restore()}
-    }
-    var q=clamp(k/.13),s=k<.13?2.7-1.7*q*q:1+.07*Math.exp(-(k-.13)*11)*Math.cos((k-.13)*34)+.012*(k-.13);
-    g.save();g.translate(cx+sx,cy+sy);g.scale(s,s);g.globalAlpha=clamp(k/.05);g.drawImage(L.num,-L.num.width/2,-L.f*.6);g.restore();
-    // red banner opens from the middle
-    var o=out((k-.42)/.32),bw=Math.min(W*.88,L.f*1.42),bh=bw*.125,by=cy+L.f*.66;
-    if(o>0){g.save();g.globalAlpha=1;g.beginPath();g.rect(cx-bw/2*o,by,bw*o,bh);g.clip();g.fillStyle=RED;g.fillRect(cx-bw/2,by,bw,bh);text('ONE HUNDRED AND EIGHTY',cx,by+bh*.53,bh*.56,'#fff',bh*.07);g.restore()}
-    var n=out((k-.68)/.35);if(who&&n>0){g.globalAlpha=n;var px=bh*.95;g.font=font(px);while(px>10&&g.measureText(who).width>bw){px*=.92;g.font=font(px)}text(who,cx,by+bh*1.95+(1-n)*14*u,px,'#fff');g.globalAlpha=1}
+    g.save();g.beginPath();g.rect(0,0,W,mix(L.edge,H,clamp(e*6)));g.clip();
+    board(x,y+kick,s);var w=mix(1,1.5,e);AIM.forEach(function(p,i){dart(p,x,y+kick,s,t,LAND[i],w)});g.restore();
+    // score: changes the moment a dart lands; when the view pulls back, the board takes the place of the 0
+    var n=t<LAND[0]?'':t<LAND[1]?'60':t<LAND[2]?'120':t<PULL?'180':'18';
+    g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle='#fff';
+    if(n){var f=mix(L.f0,L.f1,e),nx=mix(L.nx0,L.nx1,e),ny=mix(L.ny0,L.ny1,e);g.font=font(f);
+      if(e>0&&e<1){g.strokeStyle='#000';g.lineJoin='round';g.lineWidth=f*.13;g.strokeText(n,nx,ny)}   // keeps it readable while the board passes behind
+      g.fillText(n,nx,ny)}
+    if(who&&t>PULL+DUR+.06){var px=L.f1*.25,mw=W-2*L.nx1;while(px>8&&wid(who,px)>mw)px*=.93;g.font=font(px);g.fillText(who,L.nx1+L.f1*.02,L.ny1+L.f1*.38)}
+    if(t>END-OUT){g.globalCompositeOperation='destination-in';g.globalAlpha=clamp((END-t)/OUT);g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';g.globalAlpha=1}
   }
   function stop(){cancelAnimationFrame(raf);raf=0;cv.classList.remove('on');L=null;cv.width=cv.height=1}
   function tick(now){if(!t0)t0=now;var t=(now-t0)/1000;if(t>=END)return stop();draw(t);raf=requestAnimationFrame(tick)}
   cv.addEventListener('click',stop);
-  window.play180=function(name){cancelAnimationFrame(raf);who=String(name||'').toUpperCase();t0=0;cv.classList.add('on');build();raf=requestAnimationFrame(tick)};
+  window.play180=function(name){cancelAnimationFrame(raf);who=String(name||'');t0=0;cv.classList.add('on');build();raf=requestAnimationFrame(tick)};
 })();
 </script>
 <!-- /180 celebration -->
