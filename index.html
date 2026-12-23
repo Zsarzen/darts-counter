@@ -1700,7 +1700,9 @@ plConnect();
     var cs=cen.reduce(function(a,x){return a+x.byteLength},0),e=new DataView(new ArrayBuffer(22));
     e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
     return new Blob(parts.concat(cen,[e]),{type:'application/zip'})}
-  function sendShots(){shotStore('readonly',function(st){var q=st.getAll(null,50); /* oldest first, at most 50 */q.onsuccess=function(){var all=q.result;if(!all.length)return;
+  /* Sharing never deletes anything (an upload can still be refused afterwards): the darts are only marked as sent.
+     The menu has buttons to send them again, or to delete the sent ones. */
+  function sendShots(){shotStore('readonly',function(st){var q=st.getAll();q.onsuccess=function(){var all=q.result.filter(function(v){return !v.shared}).slice(0,50);if(!all.length)return;
     /* keep each zip under about 25 MB so it can be attached in the Claude app (30 MB limit); a better camera makes bigger photos */
     var tot=0,cut=all.length;for(var z=0;z<all.length;z++){tot+=all[z].before.size+all[z].after.size+2000;if(tot>25e6&&z>0){cut=z;break}}all=all.slice(0,cut);
     var b=$('cshots');b.textContent='Packing…';
@@ -1710,18 +1712,22 @@ plConnect();
         var m={};for(var k in v)if(k!=='before'&&k!=='after')m[k]=v[k];m.n=n;meta.push(m)});
       files.push({name:'darts.json',data:new TextEncoder().encode(JSON.stringify({app:APPV(),tip:tip,darts:meta},null,1))});
       var name='darts-photos-'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.zip',blob=zip(files),file=new File([blob],name,{type:'application/zip'});
-      var done=function(){shotStore('readwrite',function(st,tx){all.forEach(function(v){st.delete(v.id)});tx.oncomplete=shotCount})};
+      var done=function(){shotStore('readwrite',function(st,tx){all.forEach(function(v){var g=st.get(v.id);g.onsuccess=function(){var o=g.result;if(o){o.shared=Date.now();st.put(o)}}});tx.oncomplete=shotCount})};
       if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Darts photos'}).then(done).catch(function(){shotCount()});
       else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},60000);done()}
     }).catch(function(){shotCount()})}})}
+  function sentShots(del,then){shotStore('readwrite',function(st,tx){st.openCursor().onsuccess=function(e){var c=e.target.result;if(!c)return;
+      if(c.value.shared){if(del)c.delete();else{var o=c.value;delete o.shared;c.update(o)}}c.continue()};tx.oncomplete=function(){shotCount();if(then)then()}})}
   function APPV(){try{return APP_VERSION}catch(e){return ''}}
   $('cshots').onclick=shotMenu;shotCount();
   /* Review: after a session, go through the saved darts one by one, zoomed in, and tap where the point really went in
      (or Correct / Not a dart). The answers go into darts.json as review:{ok}|{at:[x,y] full-res px}|{none}, so the
      detector can be tuned on exact positions. */
-  function shotMenu(){shotStore('readonly',function(st){var q=st.getAll();q.onsuccess=function(){var all=q.result,todo=all.filter(function(v){return !v.review}).length;
-    lk.hidden=false;lk.innerHTML='<div><p><b>'+all.length+' saved darts</b></p><button type="button" class="go" data-sm="rev"'+(all.length?'':' disabled')+'>Review darts'+(todo?' ('+todo+' to do)':' (all done)')+'</button><button type="button" data-sm="send">Send photos (zip)</button><button type="button" data-sm="x">Cancel</button></div>'}})}
-  setTimeout(function(){lk.addEventListener('click',function(e){var b=e.target.closest('[data-sm]');if(!b)return;lk.hidden=true;if(b.dataset.sm==='rev')review();else if(b.dataset.sm==='send')sendShots()})},0); // lk is made further down
+  function shotMenu(){shotStore('readonly',function(st){var q=st.getAll();q.onsuccess=function(){var all=q.result,todo=all.filter(function(v){return !v.review}).length,gone=all.filter(function(v){return v.shared}).length,left=all.length-gone;
+    lk.hidden=false;lk.innerHTML='<div><p><b>'+all.length+' saved darts</b></p><button type="button" class="go" data-sm="rev"'+(all.length?'':' disabled')+'>Review darts'+(todo?' ('+todo+' to do)':' (all done)')+'</button><button type="button" data-sm="send"'+(left?'':' disabled')+'>'+(left?gone?'Send next part ('+left+' left)':'Send photos (zip)':'All photos sent')+'</button>'+(gone?'<button type="button" data-sm="again">Send again from the start</button><button type="button" data-sm="del" data-n="'+gone+'">Delete the '+gone+' sent photos</button>':'')+'<button type="button" data-sm="x">Cancel</button></div>'}})}
+  setTimeout(function(){lk.addEventListener('click',function(e){var b=e.target.closest('[data-sm]');if(!b)return;var k=b.dataset.sm;
+      if(k==='del'&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete '+b.dataset.n;return} // no way back, so ask once more
+      lk.hidden=true;if(k==='rev')review();else if(k==='send')sendShots();else if(k==='again')sentShots(false,sendShots);else if(k==='del')sentShots(true)})},0); // lk is made further down
   var rv=document.createElement('div');rv.id='rvw';rv.hidden=true;document.body.appendChild(rv);
   rv.innerHTML='<div class="rh"><button type="button" data-rv="close">Done</button><b id="rvt"></b><button type="button" data-rv="prev" aria-label="Previous">‹</button><button type="button" data-rv="next" aria-label="Next">›</button></div>'+
     '<p id="rvs"></p><div class="rb"><button type="button" class="ok" data-rv="ok">Correct ✓</button><button type="button" data-rv="none">Not a dart</button><button type="button" data-rv="before">Before</button></div>'+
@@ -2106,7 +2112,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-23-0005';
+var APP_VERSION='2026-12-23-1220';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
