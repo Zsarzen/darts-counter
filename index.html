@@ -1842,7 +1842,7 @@ plConnect();
     for(y=0;y<DH;y++)for(x=0;x<DW;x++){var dx=x-r.x,dy=y-r.y,t=dx*r.ax+dy*r.ay,o=Math.abs(dy*r.ax-dx*r.ay);if(t<14&&t>-100&&o<20)R2[y*DW+x]=0}
     r.pix.forEach(function(i){R2[i]=0});
     var q=findDart(ref,f,DW,DH,R2,ed);
-    if(!q||q.big||q.free||!q.pix||q.pix.length<Math.max(300,r.pix.length*.5)||(base&&removed(q.pix,ref,f,base))||darts.some(function(o){return o.pix&&overlap(q.pix,o.pix)>.3}))return null;
+    if(!q||q.big||q.free||!q.pix||q.pix.length<Math.max(150,r.pix.length*.5)||(base&&removed(q.pix,ref,f,base))||darts.some(function(o){return o.pix&&overlap(q.pix,o.pix)>.3}))return null;
     return q}
   function addDart(r,sh,snap,odd){
     var d={rx:sh?sh.x:r.x/DK,ry:sh?sh.y:r.y/DK,ax:r.ax,ay:r.ay,pix:r.pix};place(d);darts.push(d);dHint();
@@ -2304,7 +2304,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-23-2215';
+var APP_VERSION='2026-12-23-2302';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
