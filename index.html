@@ -1309,8 +1309,8 @@ plConnect();
   var LAND=[.4,.88,1.62],FLY=.13,PULL=2.12,DUR=.8,MORPH=PULL+.5,MDUR=.42,END=5,OUT=.2;   // a longer wait before the last dart
   var AIM=[[-9.2,-103.9,9],[1.2,-101.9,-3],[9.6,-103.4,-13]];        // x, y on the board in mm, lean in degrees
   var ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],RED='#d3262c',GRN='#1e7b45',CRM='#efe3c4',BLK='#191919';
-  // the 0 of Oswald Bold, in ems: middle (from its left edge and the baseline), half sizes of the outside and of the hole
-  var Z={x:.2745,y:.4035,w:.2205,h:.4185,iw:.05,ih:.2695};
+  // the 0 of Oswald Bold, in ems: middle (from its left edge and the baseline) and half sizes
+  var Z={x:.2745,y:.4035,w:.2205,h:.4185};
   function clamp(x){return x<0?0:x>1?1:x}
   function ease(x){x=clamp(x);return x<.5?16*Math.pow(x,5):1-Math.pow(2-2*x,5)/2}
   function mix(a,b,k){return a+(b-a)*k}
@@ -1332,19 +1332,19 @@ plConnect();
   function stad(u,w,h){var l=h-w,q=Math.PI*w/2,p=4*l+4*q,d=((u%1+1)%1)*p,a;
     if(d<q){a=d/w;return [Math.sin(a)*w,-l-Math.cos(a)*w]}d-=q;if(d<2*l)return [w,-l+d];d-=2*l;
     if(d<2*q){a=d/w;return [Math.cos(a)*w,l+Math.sin(a)*w]}d-=2*q;if(d<2*l)return [-w,l-d];d-=2*l;a=d/w;return [-Math.cos(a)*w,-l-Math.sin(a)*w]}
-  var RAD=[17,99,107,162,170],THK=[0,.34,.5,.74,1];   // ring edges on the board (mm) and across the stroke of the 0
+  var RAD=[17,99,107,162,170],THK=[.1,.5,.6,.88,1];   // ring edges on the board (mm) and as a share of the 0
   // k: 0 = round board, 1 = the 0
   function zero(x,y,s,k){
     var f=L.f1;
-    function pt(u,j){var a=u*Math.PI*2,o=stad(u,Z.w*f,Z.h*f),n=stad(u,Z.iw*f,Z.ih*f),t=THK[j],c=RAD[j]*s;
-      return [x+mix(Math.sin(a)*c,mix(n[0],o[0],t),k),y+mix(-Math.cos(a)*c,mix(n[1],o[1],t),k)]}
+    function pt(u,j){var a=u*Math.PI*2,o=stad(u,Z.w*f,Z.h*f),t=THK[j],c=RAD[j]*s;
+      return [x+mix(Math.sin(a)*c,o[0]*t,k),y+mix(-Math.cos(a)*c,o[1]*t,k)]}
     function seg(u0,u1,i,j,col){g.fillStyle=col;g.beginPath();var n,p;for(n=0;n<=10;n++){p=pt(mix(u0,u1,n/10),j);g[n?'lineTo':'moveTo'](p[0],p[1])}for(n=10;n>=0;n--){p=pt(mix(u0,u1,n/10),i);g.lineTo(p[0],p[1])}g.closePath();g.fill()}
     ORDER.forEach(function(n,i){var u0=(i-.5)/20,u1=u0+.05,b=i%2===0;
       seg(u0,u1,0,1,b?BLK:CRM);seg(u0,u1,1,2,b?RED:GRN);seg(u0,u1,2,3,b?BLK:CRM);seg(u0,u1,3,4,b?RED:GRN)});
     g.strokeStyle='#000';g.lineWidth=Math.max(1,.9*s);g.beginPath();
     for(var i=0;i<20;i++){var a=pt((i-.5)/20,0),b=pt((i-.5)/20,4);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}
     [1,2,3].forEach(function(j){for(var n=0;n<=120;n++){var p=pt(n/120,j);g[n?'lineTo':'moveTo'](p[0],p[1])}});g.stroke();
-    var c=1-clamp(k*1.6);if(c>0){g.fillStyle=GRN;g.beginPath();g.arc(x,y,17*s*c,0,7);g.fill();g.fillStyle=RED;g.beginPath();g.arc(x,y,7.5*s*c,0,7);g.fill()}
+    g.fillStyle=GRN;g.beginPath();g.arc(x,y,mix(17*s,f*.056,k),0,7);g.fill();g.stroke();g.fillStyle=RED;g.beginPath();g.arc(x,y,mix(7.5*s,f*.026,k),0,7);g.fill();
   }
   function board(x,y,s){
     g.save();g.translate(x,y);g.scale(s,s);
@@ -2276,7 +2276,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-23-1227';
+var APP_VERSION='2026-12-23-1425';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
