@@ -645,6 +645,15 @@ body[data-v=settings] #game,body[data-v=settings] #logband,body[data-v=settings]
   body[data-v=play][data-g=tgt] .intog,body[data-v=play][data-g=tgt] .turn{margin-top:6px}
   body[data-v=play][data-g=tgt] .slot{height:34px}
 }
+/* Undo inside the typed-score box; only where the board's own Undo is hidden */
+#kundo{display:none}
+@media(max-width:820px){
+  #disp{gap:10px}
+  #kundo{display:block;flex:none;margin-left:auto;align-self:center;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#242424;color:#fff;font:600 16px Barlow,sans-serif;transition:transform .12s}
+  #kundo:active{transform:scale(.96)}
+  #kundo:disabled{opacity:.35}
+}
+@media(max-width:820px) and (max-height:700px){#kundo{min-height:36px}}
 /* long names and many legs stay on one line, so the cards never push the board or the keys off the screen */
 @media(max-width:820px){
   body[data-v=play] .card .mid{min-width:0}
@@ -758,7 +767,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
     <div class="intog" id="intog"><button type="button" data-in="kp">Keypad</button><button type="button" data-in="board">Board</button></div>
     <div class="kp">
       <label for="disp">Or type the whole turn's score</label>
-      <div id="disp" tabindex="0"><span id="dnum">0</span><small id="derr"></small></div>
+      <div id="disp" tabindex="0"><span id="dnum">0</span><small id="derr"></small><button type="button" id="kundo">Undo</button></div>
       <div class="keys" id="keys"></div>
       <div class="keys" id="tgk"><p class="tgq">Hits on target?</p><button type="button" data-h="0">0</button><button type="button" data-h="1">1</button><button type="button" data-h="2">2</button><button type="button" data-h="3" class="go">3</button><button type="button" id="tgu" class="tgu">Undo</button></div>
     </div>
@@ -1259,7 +1268,7 @@ function render(){
       :`<button type="button" class="go" id="nextb">${w.legs>=m.legs?'Next set':'Next leg'}</button><button type="button" id="wundo">Undo</button>`;
   }
   $('miss').disabled=over;$('done').disabled=over||!m.pend.length;$('undo').disabled=!m.pend.length&&!m.turns.length;
-  $('dnum').textContent=kp||'0';$('derr').textContent=err;
+  $('dnum').textContent=kp||'0';$('derr').textContent=err;$('kundo').disabled=!kp&&$('undo').disabled;
   $('log').style.gridTemplateColumns=`repeat(${n()},minmax(0,1fr))`;
   $('log').innerHTML=m.players.map((p,i)=>{
     let left=m.start;
@@ -1299,6 +1308,7 @@ function start(d){
   $('intog').addEventListener('click',e=>{const b=e.target.closest('[data-in]');if(!b)return;st.inp=b.dataset.in;save();render()});
   $('askb').addEventListener('click',e=>{const b=e.target.closest('[data-dd]');if(b)pickDD(+b.dataset.dd)});
   $('askundo').onclick=undo;
+  $('kundo').onclick=()=>{if(kp){kp='';err='';render()}else undo()}; // half-typed score: clear that first
   $('tomenu').onclick=goHome;$('mback').onclick=goHome;$('sback').onclick=goHome;$('stback').onclick=goHome;
   $('toset').onclick=()=>slide(()=>{sdelArm=false;st.view='settings';save();render()});
   $('sinp').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;CFG.inp=b.dataset.v;setSave();renderSettings()});
@@ -2294,7 +2304,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-23-2200';
+var APP_VERSION='2026-12-23-2215';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
