@@ -645,6 +645,17 @@ body[data-v=settings] #game,body[data-v=settings] #logband,body[data-v=settings]
   body[data-v=play][data-g=tgt] .intog,body[data-v=play][data-g=tgt] .turn{margin-top:6px}
   body[data-v=play][data-g=tgt] .slot{height:34px}
 }
+/* long names and many legs stay on one line, so the cards never push the board or the keys off the screen */
+@media(max-width:820px){
+  body[data-v=play] .card .mid{min-width:0}
+  body[data-v=play] .card .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body[data-v=play] .card.big7 .pips i{width:7px;height:7px;border-width:1.5px}
+  body[data-v=play] .card.big7 .pips{gap:3px}
+  /* sets and legs both shown: a slightly smaller score, so "Last 100" is never cut off */
+  body[data-v=play][data-n=few]:not([data-g=tgt]) .card:has(.bx.s){column-gap:8px}
+  body[data-v=play][data-n=few]:not([data-g=tgt]) .card:has(.bx.s) .rm{font-size:min(21vw,88px)}
+  body[data-v=play][data-n=few]:not([data-g=tgt]) .card:has(.bx.s) .bx{min-width:38px;padding-inline:4px}
+}
 /* the camera row on top already shows the darts */
 body.lbd .turn:has(.slot){display:none}
 </style>
@@ -877,6 +888,7 @@ const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function plLocal(){try{localStorage.setItem(PKEY,JSON.stringify(PL))}catch(e){}}
 function plPush(id){if(!dbCol)return;wq[id]=(wq[id]||Promise.resolve()).then(()=>PL[id]?dbCol.doc(id).set(PL[id]):dbCol.doc(id).delete()).catch(()=>{})}
 function plWrite(p){p.upd=Date.now();PL[p.id]=p;plLocal();plPush(p.id)}
+function plForget(id){const nm=String(PL[id]?.name||'').trim().toLowerCase(),f=st.form;f.names.forEach((x,i)=>{if(x.trim().toLowerCase()===nm&&f.keep)f.keep[i]=null});save()} // deleted from Stats or Settings: the setup screen must not save them again
 function plDelete(id){delete PL[id];plLocal();plPush(id)}
 function plRefresh(){if(!st)return;if(st.view==='home')renderHome();if(st.view==='menu')renderSaved();if(st.view==='stats')renderStats()}
 async function plConnect(){
@@ -917,7 +929,7 @@ function matchSummary(i){
     e.hiCo=Math.max(0,...legs.filter(l=>l.length&&l.at(-1).p===i).map(l=>l.at(-1).pts));
     e.coHit=0;e.coChance=0;
     legs.forEach(l=>{let left=m.start;l.forEach((t,k)=>{if(t.p!==i)return;if(checkout(left,3)){e.coChance++;if(k===l.length-1&&!t.bust&&left===t.pts)e.coHit++}if(!t.bust)left-=t.pts})});
-    if(m.dbl)e.coDarts=ts.reduce((a,t)=>a+(t.dd||0),0);}
+    if(m.dbl)e.coDarts=ts.reduce((a,t)=>a+(t.dd??(t.prev?1:0)),0);} // a checkout took at least one dart, even if the question was never answered
   return e;
 }
 function recordMatch(){m.players.forEach((p,i)=>{const sp=p.pid&&PL[p.pid];if(!sp)return;plWrite({...sp,hist:[matchSummary(i),...(sp.hist||[]).filter(x=>x.mid!==m.id)].slice(0,30)})})}
@@ -985,7 +997,7 @@ function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.fo
 function canDbl(lo,hi){if(lo<=50&&hi>=50)return true;for(let v=Math.max(lo,2);v<=Math.min(hi,40);v++)if(v%2===0)return true;return false}
 function commit(pts,darts){
   const p=cur(),left=rem(p)-pts;
-  const bust=left<0||(m.dbl&&left===1)||(left===0&&m.dbl&&darts&&!darts.at(-1).dbl);
+  const bust=left<0||(m.dbl&&left===1)||(left===0&&m.dbl&&(darts?!darts.at(-1).dbl:!checkout(pts,3))); // a typed 159 or 180 can't end on a double
   const r0=rem(p),t={p,pts,d:darts?darts.map(x=>x.l):null,bust};
   if(m.dbl){if(darts)t.dd=darts.filter(x=>x.atD).length;else if(!CFG.ask)t.dd=(!bust&&left===0)?1:0;else if((!bust&&left===0)||(r0<=50&&checkout(r0,3)&&canDbl(Math.max(r0-pts,0),r0)))m.ask=m.turns.length}
   if(!bust&&left===0){
@@ -993,7 +1005,7 @@ function commit(pts,darts){
     m.won=p;const w=m.players[p];w.legs++;
     if(w.legs>=m.legs){w.sets++;if(w.sets>=m.sets)m.champ=p}
   }
-  m.turns.push(t);m.pend=[];if(m.champ!==null)recordMatch();save();render();
+  m.turns.push(t);m.pend=[];kp='';err='';if(m.champ!==null)recordMatch();save();render();
   if(!bust)celebrate(pts,t.d);
 }
 function dart(s,mult){
@@ -1009,7 +1021,7 @@ function dart(s,mult){
   else{save();render()}
 }
 function undo(){
-  err='';m.ask=null;
+  kp='';err='';m.ask=null;
   if(m.pend.length)m.pend.pop();
   else if(m.turns.length){const t=m.turns.pop();if(t.prev){if(m.champ!==null)unrecordMatch();m.players.forEach((x,i)=>{x.legs=t.prev.legs[i];x.sets=t.prev.sets[i]});m.won=null;m.champ=null}}
   save();render();
@@ -1049,17 +1061,24 @@ function nextLeg(){
 }
 
 function startMatch(){
-  const f=st.form;
+  const f=st.form,used=new Set();
+  f.made={}; // from here on, typing another name no longer renames the saved player
   const players=f.names.map((nm,i)=>{
     const name=nm.trim()||'Player '+(i+1);let pid=null;
     if(keepOf(i)){const ex=savedBy(name);
-      if(ex)pid=ex.id;else{pid=newId('p');plWrite({id:pid,name,hist:[]})}}
+      if(ex)pid=ex.id;else{pid=newId('p');plWrite({id:pid,name,hist:[]})}
+      if(used.has(pid))pid=null;else used.add(pid)} // the same name twice: only the first one counts for the stats
     return {name,legs:0,sets:0,pid};
   });
-  m={id:newId('m'),past:[],mode:f.mode,rounds:f.rounds||10,tgts:[],bull:f.mode==='atc'&&f.atcBull,ring:f.mode==='atc'?f.ring||0:0,start:f.start,dbl:f.dbl,sets:f.sets,legs:f.legs,players,first:f.bull&&players.length>1?null:0,bo:{who:players.map((_,i)=>i),pts:[]},played:0,setNo:1,legNo:1,turns:[],pend:[],won:null,champ:null};
+  m={id:newId('m'),setup:JSON.parse(JSON.stringify(f)),past:[],mode:f.mode,rounds:f.rounds||10,tgts:[],bull:f.mode==='atc'&&f.atcBull,ring:f.mode==='atc'?f.ring||0:0,start:f.start,dbl:f.dbl,sets:f.sets,legs:f.legs,players,first:f.bull&&players.length>1?null:0,bo:{who:players.map((_,i)=>i),pts:[]},played:0,setNo:1,legNo:1,turns:[],pend:[],won:null,champ:null};
   kp='';err='';st.inp=CFG.inp;
   st.view=f.bull&&players.length>1?'bull':'play';
   save();render();
+}
+// Same players and rules again, even if another game was opened in the setup screen meanwhile
+function rematch(){
+  if(m.setup){const f=st.form=JSON.parse(JSON.stringify(m.setup));f.keep=m.players.map((p,i)=>p.pid?!!PL[p.pid]:(f.keep||[])[i])}
+  startMatch();
 }
 
 // board
@@ -1181,6 +1200,7 @@ function render(){
   document.body.dataset.v=st.view;document.body.dataset.in=st.inp||'kp';
   document.querySelectorAll('#intog [data-in]').forEach(b=>b.classList.toggle('on',b.dataset.in===(st.inp||'kp')));
   wakeSync();
+  if(st.view!=='play')$('celeb').classList.remove('show');
   if(st.view==='settings')return renderSettings();
   if(st.view==='home')return renderHome();
   if(st.view==='menu')return renderMenu();
@@ -1208,7 +1228,7 @@ function render(){
     const last=[...m.turns].reverse().find(t=>t.p===i);
     const co=on&&!atc()&&!tgm()?checkout(rr,3-m.pend.length):'';
     const pips=k=>Array.from({length:m.legs},(_,j)=>`<i class="${j<k?'on':''}"></i>`).join('');
-    return `<div class="card${on?' cur':''}">
+    return `<div class="card${on?' cur':''}${m.legs>4?' big7':''}">
       <div class="sl">${m.sets>1?`<div class="bx s"><b>${p.sets}</b><small>Sets</small></div>`:''}<div class="bx"><b>${p.legs}</b><small>Legs</small></div></div>
       <div class="mid"><div class="nm">${esc(p.name)}</div>
       <div class="pips" aria-label="${p.legs} of ${m.legs} legs won">${pips(p.legs)}${atc()||tgm()?'':`<span class="av">Avg ${avg(i)}</span>`}${on?'<span class="tt">To throw</span>':''}</div>
@@ -1267,7 +1287,7 @@ function start(d){
   $('wbtns').addEventListener('click',e=>{
     const id=e.target.id;
     if(id==='nextb')nextLeg();else if(id==='wundo')undo();
-    else if(id==='rematch')startMatch();
+    else if(id==='rematch')rematch();
     else if(id==='wmenu')goHome();
   });
   $('bullbtns').addEventListener('click',e=>{
@@ -1284,7 +1304,7 @@ function start(d){
   $('sinp').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;CFG.inp=b.dataset.v;setSave();renderSettings()});
   $('settings').addEventListener('change',e=>{const t=e.target;if(t.id==='sask')CFG.ask=t.checked;else if(t.id==='sawake')CFG.awake=t.checked;else if(t.id==='ssnow'){CFG.snow=t.checked;window.dartsSnowWake&&window.dartsSnowWake()}setSave()});
   $('sdel').onclick=()=>{if(!sdelArm){sdelArm=true;renderSettings();setTimeout(()=>{if(sdelArm){sdelArm=false;st.view==='settings'&&renderSettings()}},4000);return}
-    sdelArm=false;Object.keys(PL).forEach(plDelete);renderSettings()};
+    sdelArm=false;Object.keys(PL).forEach(id=>{plForget(id);plDelete(id)});renderSettings()};
   $('home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goSetup(b.dataset.go)});
   $('cont').onclick=()=>slide(()=>{st.view=m.first===null?'bull':'play';save();render()});
   $('cdrop').onclick=()=>{if(!$('cdrop').classList.contains('sure'))return dropArm(true);m=null;save();render()};
@@ -1298,14 +1318,15 @@ function start(d){
   $('tostats').onclick=()=>slide(()=>{st.view='stats';delArm=null;save();render()});
   $('slist').addEventListener('click',e=>{const v=e.target.closest('[data-all]');if(v){const id=v.dataset.all;if(!openAll.delete(id))openAll.add(id);return renderStats()}
     const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
-    if(delArm===id){delArm=null;plDelete(id)}else delArm=id;renderStats()});
+    if(delArm===id){delArm=null;plForget(id);plDelete(id)}else delArm=id;renderStats()});
   $('plist').addEventListener('click',e=>{const f=st.form;f.keep=f.keep||[];
     const k=e.target.closest('[data-keep]');if(k){const i=+k.dataset.keep,on=!keepOf(i),nm=String(f.names[i]||'').trim();f.keep[i]=on;f.made=f.made||{};
       const ex=savedBy(nm);
       if(on&&!ex){const id=newId('p');plWrite({id,name:nm,hist:[]});f.made[i]=id}           // saved straight away, so Stats lists them
       else if(!on&&ex&&!(ex.hist||[]).length){plDelete(ex.id);delete f.made[i]}             // never played: un-save completely
       save();keepBtn(i);renderSaved();return}
-    const b=e.target.closest('[data-rm]');if(b){f.names.splice(+b.dataset.rm,1);f.keep.splice(+b.dataset.rm,1);save();renderMenu()}});
+    const b=e.target.closest('[data-rm]');if(b){f.names.splice(+b.dataset.rm,1);f.keep.splice(+b.dataset.rm,1);
+      const k=+b.dataset.rm,md={};Object.entries(f.made||{}).forEach(([i,id])=>{if(+i!==k)md[+i>k?i-1:i]=id});f.made=md;save();renderMenu()}});
   $('addp').onclick=()=>{if(st.form.names.length<6){st.form.names.push('');save();renderMenu();$('n'+(st.form.names.length-1)).focus()}};
   $('mf').addEventListener('change',e=>{
     const f=st.form,t=e.target;
@@ -2273,7 +2294,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-23-1820';
+var APP_VERSION='2026-12-23-2200';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
