@@ -1740,7 +1740,10 @@ plConnect();
     return (X||Y)&&best<z*.6?[X/S,Y/S]:null}
   // the phone creeps by a pixel or two over a match: keep the empty-board picture lined up with what we see now
   // is the board empty again? Few pixels differ, and none of them look like a dart (one near the numbers is mostly out of view)
-  function isEmpty(f){return !!base&&chg(f,base)<.006&&!findDart(base,f,DW,DH,roi,ed)}
+  // is this dart still in the board? (its place still looks different from the empty board)
+  function there(d,f){if(!base||!d.pix||!d.pix.length)return false;var c=0;d.pix.forEach(function(i){var j=i*4;if(Math.abs(f[j]-base[j])+Math.abs(f[j+1]-base[j+1])+Math.abs(f[j+2]-base[j+2])>60)c++});return c>d.pix.length*.3}
+  function anyIn(f){return darts.some(function(d){return there(d,f)})}
+  function isEmpty(f){return !!base&&!anyIn(f)&&chg(f,base)<.006&&!findDart(base,f,DW,DH,roi,ed)}
   function alignBase(f){if(!base||!hiBase||isEmpty(f))return;var m=nudge(base,f,hiBase);if(m){base=smallOf(hiBase,m);moveHi(hiBase,m)}}
   // small frame of full-resolution picture c, moved by m (small-frame px)
   function smallOf(c,m){pctx.drawImage(c,0,0,DW,DH);pctx.drawImage(c,m[0],m[1],DW,DH);return pctx.getImageData(0,0,DW,DH).data}
@@ -1830,19 +1833,37 @@ plConnect();
   function watchStart(){
     DK=504/Math.max(can.width,can.height);DW=Math.round(can.width*DK);DH=Math.round(can.height*DK);pc.width=DW;pc.height=DH;
     makeRoi();
-    ref=prev=null;hiOk=false;still=0;checked=false;darts=[];clearing=false;base=null;hiBase=null;needEmpty=true;waiting=false;clearInterval(wt);wt=setInterval(watch,200);dHint();
+    ref=prev=null;hiOk=false;still=0;checked=false;darts=[];clearing=false;base=null;hiBase=null;needEmpty=true;goodQ=0;poor=null;blockT=0;waiting=false;clearInterval(wt);wt=setInterval(watch,200);dHint();
   }
   function makeRoi(){roi=new Uint8Array(DW*DH);for(var y=0;y<DH;y++)for(var x=0;x<DW;x++){var b=ap(Hi,(x+.5)/DK,(y+.5)/DK);if(Math.hypot(b[0],b[1])<240)roi[y*DW+x]=1}}
   // If the phone or its stand got bumped, find the board again by itself
   var lastCheck=Date.now();
+  /* goodQ: how well the dots fit when the whole board was in view. Someone in front of the board gives a poor fit, and
+     such a fit must never move the dots (it used to pull them off by up to 6 mm). recheck.ok: the board was seen well. */
+  var goodQ=0,poor=null;
   function recheck(keep){lastCheck=Date.now();var old=pts&&pts.map(function(p){return p.slice()}),q=false;try{q=autoCal()}catch(e){}
-    pc.width=DW;pc.height=DH;if(q===false||q<.4){if(old){pts=old;solve();store()}}
+    function far(a,b){return Math.max.apply(null,a.map(function(p,i){return Math.hypot((p[0]-b[i][0])*can.width,(p[1]-b[i][1])*can.height)}))}
+    function back(){if(old){pts=old;solve();store()}}
+    pc.width=DW;pc.height=DH;recheck.ok=q!==false&&q>=.4&&q>=goodQ-.07;
+    // a poor fit that stays the same for half a minute isn't a person: the light or the picture really changed
+    if(!recheck.ok&&q!==false&&q>=.5){if(poor&&far(poor.p,pts)<3){if(Date.now()-poor.t>30000){recheck.ok=true;goodQ=q}}else poor={p:pts,t:Date.now()}}
+    if(!recheck.ok)back();
     // only move the dots if the picture really moved: the new fit has to be clearly better than the old dots
     // (darts or a hand in the picture once pulled the fit 15 mm off at the top of the board)
-    else if(old&&Math.max.apply(null,pts.map(function(p,i){return Math.hypot((p[0]-old[i][0])*can.width,(p[1]-old[i][1])*can.height)}))>3&&q<autoCal.oldQ+.03){pts=old;solve();store()}
+    else{poor=null;if(old&&far(pts,old)>3&&q<autoCal.oldQ+.03)back();goodQ=Math.max(goodQ,q)}
     makeRoi();if(!keep){ref=null;hiOk=false;prev=null;still=0;checked=false}
     var mv=old?Math.max.apply(null,pts.map(function(p,i){return Math.hypot((p[0]-old[i][0])*can.width,(p[1]-old[i][1])*can.height)})):0;
-    if(mv>3){darts.forEach(place);dHint('The picture moved, so I lined the board up again.')}}
+    recheck.mv=mv;if(mv>3){darts.forEach(place);dHint('The picture moved, so I lined the board up again.')}}
+  // how well the dots fit the picture right now
+  function fitQ(){var k=504/Math.max(can.width,can.height),f=feats(Math.round(can.width*k),Math.round(can.height*k)),h=homog([0,1,2,3].map(bp),pts.map(function(p){return [p[0]*f.w,p[1]*f.h]}));
+    pc.width=DW;pc.height=DH;return h?tplScore(f,h)/TPL.n:0}
+  /* Something big is in the picture: someone in front of the board, or the phone or the light changed a lot. Wait until it is
+     gone, and never count it as darts pulled out. If the whole board can be seen after all, line up again and go on. */
+  var blockT=0,lastFit=0;
+  // the light changed: give the empty-board picture the brightness of the picture now
+  function relight(b,f){var o=new Uint8ClampedArray(b);for(var k=0;k<3;k++){var v=[];for(var i=0;i<DW*DH;i+=3){var x=b[i*4+k];if(roi[i]&&x>40&&f[i*4+k]<250)v.push(f[i*4+k]/x)}
+      if(!v.length)continue;v.sort(function(p,q){return p-q});var g=v[v.length>>1];for(i=0;i<DW*DH;i++)o[i*4+k]=b[i*4+k]*g}return o}
+  function blocked(){var n=Date.now();if(!blockT){blockT=n;return true}if(n-blockT<5000)return true;blockT=n;recheck(true);return !recheck.ok}
   function watchStop(){clearInterval(wt);wt=0;ref=prev=null;setWait(false)}
   /* Darts being pulled out one by one used to show up as new darts. clearing: darts were pulled out and
      the board isn't empty yet, so a dart disappearing is expected. base: the empty board. */
@@ -1903,6 +1924,7 @@ plConnect();
       if(needEmpty){if(odd){setWait(true);still=0;checked=false;return}needEmpty=false;setWait(false)} // darts still in: ask, and look again
       // compare with the empty board first: a dart may have landed while we were lining up
       var rb=base&&!darts.length&&!clearing?findDart(base,f,DW,DH,roi,ed):null;
+      if(rb&&rb.big&&blocked())return;
       if(rb&&!rb.big)refFromBase();
       else{setRef(f);if(!darts.length&&!clearing&&(!odd||!base))setBase(f);return}}
     // board back to how it was before the first dart (or a 4th change after 3 darts): the darts were pulled out
@@ -1913,21 +1935,32 @@ plConnect();
     var r=out?{big:true}:findDart(ref,f,DW,DH,roi,ed);
     if(r&&!out){var m=nudge(ref,f);if(m){ // not the darts: the phone moved a little
       follow(m);mvd=true;
-      if(clearing&&chg(f,base)<.01){clearing=false;setRef(f);setBase(f);return}
-      if(darts.length&&chg(f,base)<.01)r={big:true};
+      if(clearing&&isEmpty(f)){clearing=false;setRef(f);setBase(f);return}
+      if(darts.length&&isEmpty(f)){r={big:true};out=true}
       else{r=findDart(ref,f,DW,DH,roi,ed);if(!r){setRef(f);if(!darts.length&&!clearing)setBase(f);return}}}}
     if(!r){ // nothing new: a good moment to check that the dots still fit
+      blockT=0;
       if(!darts.length&&!clearing&&Date.now()-lastCheck>30000&&chg(f,ref)<.002){setRef(f);recheck(true)}
+      else if(Date.now()-lastFit>6000){lastFit=Date.now();if(fitQ()<goodQ-.1)recheck(true)} // the dots are off: line up again
       return}
+    if(r.big&&!out){
+      if(blocked())return;
+      // the whole board is in view, but it looks different: a big bump, or other light. The empty board has to be learned again.
+      blockT=0;if(base&&recheck.mv<3){base=relight(base,f);hiBase=null;if(chg(f,base)<.03){setRef(f);return}}
+      if(boardOdd(f,DW,DH,DK)<=13){if(darts.length)out=true;else{clearing=false;setRef(f);setBase(f);return}}
+      else{setRef(f);base=null;hiBase=null;darts.forEach(function(d){d.pix=null});return}}
+    blockT=0;
     if(!r.big&&!clearing){alignBase(f);if(isEmpty(f)){if(darts.length)r={big:true};else{setRef(f);setBase(f);return}}}
     if(!r.big&&r.pix){
       // a dart was taken OUT (that spot now looks like the empty board again): not a new dart
-      var gone=base&&removed(r.pix,ref,f,base);
+      var gone=base?removed(r.pix,ref,f,base):darts.length>0&&boardOdd(f,DW,DH,DK)<=13;
+      // the same dart as one already found, or only the place where it was before it settled: not a new dart.
+      // But a new one may have landed at the same moment
+      function other(){var q=darts.length<3?another(r,f):null;if(q)r=q;return q}
       if(clearing){if(gone){setRef(f);return}clearing=false} // a real new dart: the next turn has started
-      else if(gone&&darts.length)r={big:true};                // pulling out has begun: the turn is over
-      else if(gone){setRef(f);return}
-      // the same dart as one already found (it settled or wobbled): not a new dart
-      else if(darts.some(function(o){return o.pix&&overlap(r.pix,o.pix)>.5})){setRef(f);return}
+      else if(gone&&darts.length&&(!base||darts.some(function(d){return d.pix&&!there(d,f)})))r={big:true}; // pulling out has begun: the turn is over
+      else if(gone){if(!other()){setRef(f);return}}
+      else if(darts.some(function(o){return o.pix&&overlap(r.pix,o.pix)>.5})){if(!other()){setRef(f);return}}
       // the board had something in it before and is empty now: a dart we never counted was pulled out
       else if(!darts.length){var o0=boardOdd(ref,DW,DH,DK);if(o0>16&&boardOdd(f,DW,DH,DK)<Math.min(14,o0*.5)){setRef(f);setBase(f);return}}
     }
@@ -2418,7 +2451,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-24-1728';
+var APP_VERSION='2026-12-24-1738';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
