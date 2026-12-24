@@ -384,12 +384,17 @@ html.vt-back::view-transition-old(root){box-shadow:-12px 0 32px #000c}
 .pl .keep.on{background:none;color:#5fc98a}
 .pl .keep:disabled{visibility:hidden}
 .pl .rmx{border:0;font-size:16px;color:#777}
-.pl button:active,#addp:active{background:#242424}
-#addp{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:0 16px;border:0;border-radius:0;color:#bbb}
-#addp i{font:400 24px/1 Barlow,sans-serif;color:var(--red)}
+.pl button:active,#addp:active,#addb:active{background:#242424}
+#addp,#addb{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:0 16px;border:0;border-radius:0;color:#bbb}
+#addp i,#addb i{font:400 24px/1 Barlow,sans-serif;color:var(--red)}
 .orow{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:62px;padding:8px 14px 8px 16px;font:600 17px/1.3 Barlow,sans-serif}
 .orow{border-top:1px solid #262626;margin-top:-1px}
 label.orow{cursor:pointer}
+#addb{border-top:1px solid #262626}
+#botrow{padding-right:6px}#botrow[hidden]{display:none}#botrow span b{font:inherit}#botrow .step>b{min-width:36px}
+.step .rmb{width:40px;background:none;font-size:16px;color:#777}
+#marks .bm{fill:#ffd23f;stroke:#111;stroke-width:3;transform-box:fill-box;transform-origin:center}
+#marks .bm.in{animation:bmin .22s ease-out}@keyframes bmin{from{transform:scale(2.6);opacity:0}}
 .orow small{display:block;font-weight:400;font-size:13px;color:#8a8a8a}
 .step{display:flex;align-items:center;flex:none}
 .step b{min-width:46px;text-align:center;font:700 28px/1 Oswald,sans-serif;font-variant-numeric:tabular-nums}
@@ -720,7 +725,8 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
     <div class="mtop"><button id="mback" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 id="mtitle">New match</h1></div>
     <form class="form" id="mf">
       <fieldset><legend>Players</legend><div id="saved" class="chips"></div>
-        <div class="grp"><div id="plist"></div><button type="button" id="addp"><i aria-hidden="true">+</i>Add player</button></div></fieldset>
+        <div class="grp"><div id="plist"></div><button type="button" id="addp"><i aria-hidden="true">+</i>Add player</button><button type="button" id="addb"><i aria-hidden="true">+</i>Play against a bot</button>
+          <div class="orow" id="botrow" hidden><span><b id="botn"></b><small id="bota"></small></span><div class="step"><button type="button" data-lv="-1" aria-label="Easier bot">−</button><b id="botl" aria-live="polite"></b><button type="button" data-lv="1" aria-label="Harder bot">+</button><button type="button" class="rmb" id="rmb" aria-label="Remove the bot" title="Remove">✕</button></div></div></div></fieldset>
       <fieldset><legend>Game</legend>
         <div class="seg sm"><label><input type="radio" name="gm" id="gmx01" value="x01"><span>X01</span></label><label><input type="radio" name="gm" id="gmatc" value="atc"><span>Around the Clock</span></label><label><input type="radio" name="gm" id="gmtgt" value="tgt"><span>Targets</span></label></div></fieldset>
       <fieldset class="x01only"><legend>Starting score</legend>
@@ -797,7 +803,7 @@ const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 const NOPE=new Set([163,166,169,172,173,175,176,178,179]);
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const defForm=()=>({rounds:10,keep:[],names:['',''],mode:'x01',ring:0,start:501,dbl:true,atcBull:true,sets:1,legs:3,bull:true});
+const defForm=()=>({bot:0,rounds:10,keep:[],names:['',''],mode:'x01',ring:0,start:501,dbl:true,atcBull:true,sets:1,legs:3,bull:true});
 let st, kp='', err='';
 let m=null; // current match, kept in st.m
 // App settings (this device)
@@ -820,6 +826,47 @@ const RING={2:['Doubles','D','double'],3:['Trebles','T','treble']};
 const tLabel=i=>{const s=seq();return i>=s.length?'Done':s[i]===25?'Bull':(m.ring?RING[m.ring][1]:'')+s[i]};
 const ringOK=(s,mult)=>mult>0&&(!m.ring||mult===(s===25?2:m.ring));
 const atcName=ring=>'Around the Clock'+(ring?' · '+RING[ring][0]:'');
+// Bots: m.players[i].bot is a level from 1 to 5. sd = how far darts stray from where the bot aims, in mm; avg = what that gives in 501
+const BOTS=[null,{n:'Beginner',sd:48,avg:25},{n:'Easy',sd:24,avg:35},{n:'Medium',sd:18,avg:45},{n:'Hard',sd:13.5,avg:60},{n:'Pro',sd:8.4,avg:85}];
+const botUp=()=>!!(m&&m.won===null&&m.first!==null&&m.players[cur()].bot);
+const botBull=()=>{const bo=m.bo;return bo.pts.length<bo.who.length&&!!m.players[bo.who[bo.pts.length]].bot};
+function at(x,y){ // board point in mm from the centre -> [number, ring]
+  const d=Math.hypot(x,y);if(d<=8)return [25,2];if(d<=17)return [25,1];if(d>170)return [0,0];
+  const s=ORDER[Math.floor(((Math.atan2(y,x)*180/Math.PI+99+360)%360)/18)];return [s,d>=162?2:d>=99&&d<=107?3:1]}
+function botThrow(s,mu){
+  let sd=BOTS[m.players.find(p=>p.bot).bot].sd;if(mu===2)sd=Math.min(sd,26); // weak bots take a bit more care on doubles, or legs never end
+  const g=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random())*sd;
+  const a=(ORDER.indexOf(s)*18-90)*Math.PI/180,d=s===25?0:mu===3?103:mu===2?166:134;
+  return {x:+(d*Math.cos(a)+g()).toFixed(1),y:+(d*Math.sin(a)+g()).toFixed(1)}}
+function botAim(){
+  const k=3-m.pend.length;
+  if(atc()){const s=seq()[hitsOf(cur())+m.pend.filter(d=>d.hit).length];return [s,m.ring||1]}
+  if(tgm()){const t=tgtOf(tRound());return [t.s,t.mu]}
+  const left=rem(cur())-psum(),co=checkout(left,k);
+  if(co){const l=co.split(', ')[0];return l==='Bull'?[25,2]:l[0]==='T'?[+l.slice(1),3]:l[0]==='D'?[+l.slice(1),2]:[+l,1]}
+  if(left<=100)for(const mu of [1,3])for(const d of DPREF){const v=left-2*d;if(v>0&&v%mu===0&&v/mu<=20)return [v/mu,mu]} // no finish this turn: leave a good double
+  return [20,3]}
+const turnFull=()=>{const p=cur();return m.pend.length===3||(atc()?hitsOf(p)+m.pend.filter(d=>d.hit).length>=seq().length:!tgm()&&(rem(p)-psum()<=0||(m.dbl&&rem(p)-psum()===1)))};
+const endPend=()=>atc()?atcCommit():tgm()?tgtCommit():commit(psum(),m.pend);
+function mkDart(s,mu,un){ // a dart for the running turn, not added yet
+  const l=mu===0?'Miss':mu===3?'T'+s:mu===2?(s===25?'Bull':'D'+s):String(s),sm=un?[s,mu,1]:[s,mu];
+  if(tgm()){const t=tgtOf(tRound());return {l,hit:mu>0&&s===t.s&&mu===t.mu,v:0,sm}}
+  if(atc()){const q=seq(),idx=hitsOf(cur())+m.pend.filter(d=>d.hit).length;return {l,hit:s===q[idx]&&ringOK(s,mu),v:0,sm}}
+  const rb=rem(cur())-psum();return {v:s*mu,l,dbl:mu===2,atD:m.dbl&&(rb===50||(rb>=2&&rb<=40&&rb%2===0)),sm}}
+function botDart(){const q=botThrow(...botAim());m.pend.push({...mkDart(...at(q.x,q.y)),...q})}
+// The bot throws one dart at a time; every render checks if it has something to do. Closing the app halfway is fine.
+let botT=0;
+function botStop(){clearTimeout(botT);botT=0}
+const botDue=()=>!!m&&(st.view==='bull'?botBull():st.view==='play'&&m.ask==null&&botUp());
+function botSync(){if(!botDue())return botStop();if(!botT)botT=setTimeout(botStep,st.view==='play'&&m.pend.length?850:1000)}
+function botStep(){
+  botT=0;if(!botDue())return;
+  if(st.view==='bull'){const q=botThrow(25,2);m.bo.pts.push({p:m.bo.who[m.bo.pts.length],...q,d:Math.hypot(q.x,q.y)});save();return render()}
+  if(!m.pend.length&&$('celeb').classList.contains('show')){botT=setTimeout(botStep,300);return} // let a 180 have its moment
+  if(turnFull())return endPend();
+  botDart();save();render()}
+// The camera saw the player's next dart while the bot was still throwing: finish the bot's turn at once
+function botRush(){if(st.view!=='play'||m.ask!=null||!botUp())return;botStop();while(!turnFull())botDart();endPend()}
 function atcDart(s,mult){
   const p=cur(),q=seq(),idx=hitsOf(p)+m.pend.filter(d=>d.hit).length;
   const hit=s===q[idx]&&ringOK(s,mult);
@@ -943,8 +990,10 @@ function matchSummary(i){
 }
 function recordMatch(){m.players.forEach((p,i)=>{const sp=p.pid&&PL[p.pid];if(!sp)return;plWrite({...sp,hist:[matchSummary(i),...(sp.hist||[]).filter(x=>x.mid!==m.id)].slice(0,30)})})}
 function unrecordMatch(){m.players.forEach(p=>{const sp=p.pid&&PL[p.pid];if(sp)plWrite({...sp,hist:(sp.hist||[]).filter(x=>x.mid!==m.id)})})}
+// With a bot it is one against one: only the first name plays
+const formNames=()=>st.form.bot?st.form.names.slice(0,1):st.form.names;
 function renderSaved(){
-  const f=st.form,taken=new Set(f.names.map(n=>n.trim().toLowerCase()));
+  const taken=new Set(formNames().map(n=>n.trim().toLowerCase()));
   const list=Object.values(PL).filter(p=>!taken.has(String(p.name).toLowerCase())).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   $('saved').innerHTML=list.length?'<span>Saved:</span>'+list.map(p=>`<button type="button" data-add="${esc(p.id)}">${esc(p.name)}</button>`).join(''):'';
 }
@@ -1018,7 +1067,7 @@ function commit(pts,darts){
   if(!bust)celebrate(pts,t.d);
 }
 function dart(s,mult){
-  if(st.view!=='play'||m.won!==null||m.ask!=null)return;
+  if(st.view!=='play'||m.won!==null||m.ask!=null||botUp())return;
   if(atc())return atcDart(s,mult);
   if(tgm())return tgtDart(s,mult);
   const v=s*mult,dbl=mult===2;
@@ -1029,10 +1078,12 @@ function dart(s,mult){
   if(left<=0||(m.dbl&&left===1)||m.pend.length===3)commit(psum(),m.pend);
   else{save();render()}
 }
+const canUndo=()=>(m.pend.length>0&&!botUp())||m.turns.some(t=>!m.players[t.p].bot);
 function undo(){
   kp='';err='';m.ask=null;
-  if(m.pend.length)m.pend.pop();
-  else if(m.turns.length){const t=m.turns.pop();if(t.prev){if(m.champ!==null)unrecordMatch();m.players.forEach((x,i)=>{x.legs=t.prev.legs[i];x.sets=t.prev.sets[i]});m.won=null;m.champ=null}}
+  const pop=()=>{const t=m.turns.pop();if(t.prev){if(m.champ!==null)unrecordMatch();m.players.forEach((x,i)=>{x.legs=t.prev.legs[i];x.sets=t.prev.sets[i]});m.won=null;m.champ=null}};
+  if(m.pend.length&&!botUp())m.pend.pop();
+  else if(canUndo()){botStop();m.pend=[];while(m.players[m.turns.at(-1).p].bot)pop();pop()} // against a bot: back to the player's own last turn
   save();render();
 }
 let picking=false;
@@ -1048,7 +1099,7 @@ function answerDD(n){
   t.dd=n;m.ask=null;if(m.champ!==null)recordMatch();save();render();
 }
 function enterTotal(){
-  if(st.view!=='play'||m.won!==null||m.ask!=null||atc()||tgm())return;
+  if(st.view!=='play'||m.won!==null||m.ask!=null||botUp()||atc()||tgm())return;
   if(m.pend.length){err='End or undo the tapped darts first';render();return}
   const v=parseInt(kp||'0',10);
   if(v>180||NOPE.has(v)){err=v+' is not possible with 3 darts';kp='';render();return}
@@ -1056,6 +1107,7 @@ function enterTotal(){
 }
 function key(k){
   if(m&&m.ask!=null){if(/^[0-3]$/.test(k))pickDD(+k);return}
+  if(botUp())return;
   const kb=document.querySelector(`#keys [data-k="${k}"]`);if(kb){kb.classList.add('pr');clearTimeout(kb._t);kb._t=setTimeout(()=>kb.classList.remove('pr'),140)}
   if(k==='OK')return enterTotal();
   err='';
@@ -1072,13 +1124,14 @@ function nextLeg(){
 function startMatch(){
   const f=st.form,used=new Set();
   f.made={}; // from here on, typing another name no longer renames the saved player
-  const players=f.names.map((nm,i)=>{
+  const players=formNames().map((nm,i)=>{
     const name=nm.trim()||'Player '+(i+1);let pid=null;
     if(keepOf(i)){const ex=savedBy(name);
       if(ex)pid=ex.id;else{pid=newId('p');plWrite({id:pid,name,hist:[]})}
       if(used.has(pid))pid=null;else used.add(pid)} // the same name twice: only the first one counts for the stats
     return {name,legs:0,sets:0,pid};
   });
+  if(f.bot)players.push({name:'Bot '+f.bot,legs:0,sets:0,pid:null,bot:f.bot});
   m={id:newId('m'),setup:JSON.parse(JSON.stringify(f)),past:[],mode:f.mode,rounds:f.rounds||10,tgts:[],bull:f.mode==='atc'&&f.atcBull,ring:f.mode==='atc'?f.ring||0:0,start:f.start,dbl:f.dbl,sets:f.sets,legs:f.legs,players,first:f.bull&&players.length>1?null:0,bo:{who:players.map((_,i)=>i),pts:[]},played:0,setNo:1,legNo:1,turns:[],pend:[],won:null,champ:null};
   kp='';err='';st.inp=CFG.inp;
   st.view=f.bull&&players.length>1?'bull':'play';
@@ -1086,7 +1139,7 @@ function startMatch(){
 }
 // Same players and rules again, even if another game was opened in the setup screen meanwhile
 function rematch(){
-  if(m.setup){const f=st.form=JSON.parse(JSON.stringify(m.setup));f.keep=m.players.map((p,i)=>p.pid?!!PL[p.pid]:(f.keep||[])[i])}
+  if(m.setup){const f=st.form=JSON.parse(JSON.stringify(m.setup));f.keep=(f.keep||[]).slice();m.players.forEach((p,i)=>{if(p.pid)f.keep[i]=!!PL[p.pid]})}
   startMatch();
 }
 
@@ -1121,9 +1174,11 @@ function renderRing(){const k=st.form.ring||0;document.querySelectorAll('#fring 
   $('ringd').textContent=k?'Only the '+RING[k][2]+' ring':'Any ring counts';$('bulld').textContent=k?'Hit the bullseye (50) after '+RING[k][1]+'20 to win':'Hit the bull after 20 to win'}
 function renderMenu(){
   const f=st.form;
-  $('plist').innerHTML=f.names.map((nm,i)=>`<div class="pl"><input type="text" id="n${i}" data-i="${i}" maxlength="20" placeholder="Player ${i+1}" aria-label="Player ${i+1} name" value="${esc(nm)}"><button type="button" class="keep" data-keep="${i}" aria-pressed="false"></button>${f.names.length>1?`<button type="button" class="rmx" data-rm="${i}" aria-label="Remove player ${i+1}" title="Remove">✕</button>`:''}</div>`).join('');
-  f.names.forEach((_,i)=>keepBtn(i));
-  $('addp').style.display=f.names.length<6?'':'none';
+  $('plist').innerHTML=formNames().map((nm,i)=>`<div class="pl"><input type="text" id="n${i}" data-i="${i}" maxlength="20" placeholder="Player ${i+1}" aria-label="Player ${i+1} name" value="${esc(nm)}"><button type="button" class="keep" data-keep="${i}" aria-pressed="false"></button>${formNames().length>1?`<button type="button" class="rmx" data-rm="${i}" aria-label="Remove player ${i+1}" title="Remove">✕</button>`:''}</div>`).join('');
+  formNames().forEach((_,i)=>keepBtn(i));
+  $('addp').style.display=!f.bot&&f.names.length<6?'':'none';$('addb').style.display=f.bot?'none':'';$('botrow').hidden=!f.bot;
+  if(f.bot){$('botn').textContent=BOTS[f.bot].n+' bot';$('bota').textContent=f.mode==='x01'?'Averages about '+BOTS[f.bot].avg:'Level '+f.bot+' of 5';$('botl').textContent=f.bot;
+    $('botrow').querySelectorAll('[data-lv]').forEach(b=>b.disabled=!BOTS[f.bot+ +b.dataset.lv])}
   $('sc'+f.start).checked=true;$('gm'+f.mode).checked=true;$('fatcb').checked=f.atcBull;renderSaved();$('mf').dataset.g=f.mode;
   $('fsets').value=f.sets;$('flegs').value=f.legs;$('fdbl').checked=f.dbl;$('fbull').checked=f.bull;
   $('fdesc').textContent=fmtText(f.sets,f.legs);
@@ -1177,7 +1232,7 @@ function celebrate(pts,d){
 function goHome(){if(st.view==='home')return;slide(()=>{st.view='home';save();render()},true)}
 const MC=['#ffd23f','#4cc9f0','#ff7ab6','#b8f35b','#c77dff','#ff9f1c'];
 function bullTap(e){
-  const bo=m.bo;if(bo.pts.length>=bo.who.length)return;
+  const bo=m.bo;if(bo.pts.length>=bo.who.length||botBull())return;
   const svg=$('board'),q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;
   const r=q.matrixTransform(svg.getScreenCTM().inverse());
   bo.pts.push({p:bo.who[bo.pts.length],x:+r.x.toFixed(1),y:+r.y.toFixed(1),d:Math.hypot(r.x,r.y)});
@@ -1196,7 +1251,7 @@ function renderBull(){
   let h='<ol class="bl">'+bo.who.map((p,i)=>{const t=bo.pts[i];return `<li class="${t?'':i===bo.pts.length?'now':'wait'}"><span class="dot" style="background:${MC[p%6]}"></span><b>${esc(m.players[p].name)}</b><span>${t?mm(t.d):'–'}</span></li>`}).join('')+'</ol><div class="bact">'+`<button type="button" id="bundo"${bo.pts.length?'':' disabled'}>Undo</button>`;
   if(!done){
     const who=m.players[bo.who[bo.pts.length]].name;
-    $('bmsg').textContent=(bo.who.length<m.players.length?'Tie-break! ':'')+who+', throw at the bull and tap where your dart landed.';
+    $('bmsg').textContent=(bo.who.length<m.players.length?'Tie-break! ':'')+who+(botBull()?' throws at the bull.':', throw at the bull and tap where your dart landed.');
   }else{
     const r=bullResult();
     if(r.win===null){$('bmsg').textContent='It\'s a tie between '+r.tied.map(i=>m.players[i].name).join(' and ')+'. Throw again!';h+='<button type="button" id="bagain" class="go">Throw again</button>'}
@@ -1206,8 +1261,9 @@ function renderBull(){
   $('bullbtns').innerHTML=h+'</div>';
 }
 function render(){
-  document.body.dataset.v=st.view;document.body.dataset.in=st.inp||'kp';
-  document.querySelectorAll('#intog [data-in]').forEach(b=>b.classList.toggle('on',b.dataset.in===(st.inp||'kp')));
+  document.body.dataset.v=st.view;const botOn=st.view==='play'&&m.ask==null&&botUp(),inp=botOn?'board':st.inp||'kp'; // the board shows where the bot's darts land
+  document.body.dataset.in=inp;botSync();
+  document.querySelectorAll('#intog [data-in]').forEach(b=>{b.classList.toggle('on',b.dataset.in===inp);b.disabled=botOn});
   wakeSync();
   if(st.view!=='play')$('celeb').classList.remove('show');
   if(st.view==='settings')return renderSettings();
@@ -1221,15 +1277,15 @@ function render(){
     renderBull();$('win').className='';
     return;
   }
-  $('marks').innerHTML='';
+  $('marks').innerHTML=botOn?m.pend.map((d,i)=>`<circle class="bm${i===m.pend.length-1?' in':''}" cx="${d.x}" cy="${d.y}" r="7" pointer-events="none"/>`).join(''):'';
   document.body.dataset.g=m.mode;
   $('hint').textContent=atc()?'Hit 1 to 20 in order'+(m.bull?', then the bull':'')+'. Tap where each dart landed; '+(m.ring?'only the '+RING[m.ring][2]+' ring counts.':'any ring of the right number counts.'):'Tap the board where each dart landed: thin outer ring is a double, inner ring is a treble.';
   const c=cur(),left=atc()||tgm()?0:rem(c)-psum();
   const tgt=atc()&&m.won===null?seq()[hitsOf(c)+m.pend.filter(d=>d.hit).length]:null,TT=tgm()&&m.won===null?tgtOf(tRound()):null;
   document.querySelectorAll('#board [data-s]').forEach(e=>e.classList.toggle('tg',TT?(+e.dataset.s===TT.s&&+e.dataset.m===TT.mu):+e.dataset.s===tgt&&ringOK(tgt,+e.dataset.m)));
   const ringOn=atc()&&!!m.ring;$('hitb').style.display=ringOn?'':'none';$('done').style.display=ringOn?'none':'';
-  if(ringOn){$('hitb').textContent=tgt?'Hit '+(tgt===25?'Bull':RING[m.ring][1]+tgt):'Hit';$('hitb').disabled=!tgt}
-  if(tgm()){$('tgk').querySelectorAll('[data-h]').forEach(b=>b.disabled=m.won!==null||m.pend.length>0)}
+  if(ringOn){$('hitb').textContent=botOn?'Bot throws':tgt?'Hit '+(tgt===25?'Bull':RING[m.ring][1]+tgt):'Hit';$('hitb').disabled=!tgt||botOn}
+  if(tgm()){$('tgk').querySelectorAll('[data-h]').forEach(b=>b.disabled=m.won!==null||m.pend.length>0||botOn);$('tgu').disabled=!canUndo()}
   $('tgb').hidden=!TT;if(TT)$('tgb').lastChild.textContent=TGL(TT);
   document.body.dataset.n=n()>4?'many':n()>2?'some':'few';
   $('cards').innerHTML=m.players.map((p,i)=>{
@@ -1267,7 +1323,7 @@ function render(){
     $('wbtns').innerHTML=m.champ!==null?'<button type="button" class="go" id="rematch">Rematch</button><button type="button" id="wmenu">Main menu</button><button type="button" id="wundo">Undo</button>'
       :`<button type="button" class="go" id="nextb">${w.legs>=m.legs?'Next set':'Next leg'}</button><button type="button" id="wundo">Undo</button>`;
   }
-  $('miss').disabled=over;$('done').disabled=over||!m.pend.length;$('undo').disabled=!m.pend.length&&!m.turns.length;
+  $('miss').disabled=over||botOn;$('done').disabled=over||botOn||!m.pend.length;$('undo').disabled=!canUndo();
   $('dnum').textContent=kp||'0';$('derr').textContent=err;$('kundo').disabled=!kp&&$('undo').disabled;
   $('log').style.gridTemplateColumns=`repeat(${n()},minmax(0,1fr))`;
   $('log').innerHTML=m.players.map((p,i)=>{
@@ -1290,9 +1346,9 @@ function start(d){
   $('board').addEventListener('click',e=>{if(st.view==='bull')return bullTap(e);const t=e.target.closest('[data-s]');if(t)dart(+t.dataset.s,+t.dataset.m)});
   $('miss').onclick=()=>dart(0,0);
   $('hitb').onclick=()=>{if(st.view!=='play'||!atc()||!m.ring||m.won!==null)return;const s=seq()[hitsOf(cur())+m.pend.filter(d=>d.hit).length];if(s)dart(s,s===25?2:m.ring)};
-  $('done').onclick=()=>{if(m.pend.length)atc()?atcCommit():tgm()?tgtCommit():commit(psum(),m.pend)};
+  $('done').onclick=()=>{if(m.pend.length&&!botUp())endPend()};
   $('undo').onclick=undo;
-  $('tgk').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b&&!b.disabled&&m&&m.won===null&&!m.pend.length){b.classList.add('pr');setTimeout(()=>b.classList.remove('pr'),140);tgtCommit(+b.dataset.h)}else if(e.target.closest('#tgu'))undo()});
+  $('tgk').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b&&!b.disabled&&m&&m.won===null&&!m.pend.length&&!botUp()){b.classList.add('pr');setTimeout(()=>b.classList.remove('pr'),140);tgtCommit(+b.dataset.h)}else if(e.target.closest('#tgu'))undo()});
   $('wbtns').addEventListener('click',e=>{
     const id=e.target.id;
     if(id==='nextb')nextLeg();else if(id==='wundo')undo();
@@ -1301,7 +1357,7 @@ function start(d){
   });
   $('bullbtns').addEventListener('click',e=>{
     const id=e.target.id;
-    if(id==='bundo'){m.bo.pts.pop();save();render()}
+    if(id==='bundo'){botStop();while(m.bo.pts.length&&m.players[m.bo.pts.pop().p].bot);save();render()}
     else if(id==='bagain'){m.bo={who:bullResult().tied,pts:[]};save();render()}
     else if(id==='bgo'){m.first=bullResult().win;st.view='play';save();render()}
   });
@@ -1324,7 +1380,7 @@ function start(d){
       else if(f.keep)f.keep[+i]=null;
       save();renderSaved();keepBtn(+i)}});
   $('saved').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b||!PL[b.dataset.add])return;const f=st.form,nm=PL[b.dataset.add].name;
-    let i=f.names.findIndex(x=>!x.trim());if(i>=0)f.names[i]=nm;else if(f.names.length<6){f.names.push(nm);i=f.names.length-1}else return;(f.keep=f.keep||[])[i]=true;save();renderMenu()});
+    let i=f.bot?0:f.names.findIndex(x=>!x.trim());if(i>=0)f.names[i]=nm;else if(f.names.length<6){f.names.push(nm);i=f.names.length-1}else return;(f.keep=f.keep||[])[i]=true;save();renderMenu()});
   $('tostats').onclick=()=>slide(()=>{st.view='stats';delArm=null;save();render()});
   $('slist').addEventListener('click',e=>{const v=e.target.closest('[data-all]');if(v){const id=v.dataset.all;if(!openAll.delete(id))openAll.add(id);return renderStats()}
     const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
@@ -1337,6 +1393,8 @@ function start(d){
       save();keepBtn(i);renderSaved();return}
     const b=e.target.closest('[data-rm]');if(b){f.names.splice(+b.dataset.rm,1);f.keep.splice(+b.dataset.rm,1);
       const k=+b.dataset.rm,md={};Object.entries(f.made||{}).forEach(([i,id])=>{if(+i!==k)md[+i>k?i-1:i]=id});f.made=md;save();renderMenu()}});
+  $('addb').onclick=()=>{st.form.bot=st.form.botLast||3;save();renderMenu()};
+  $('botrow').addEventListener('click',e=>{const f=st.form,b=e.target.closest('[data-lv]');if(b){const v=f.bot+ +b.dataset.lv;if(BOTS[v])f.bot=f.botLast=v}else if(e.target.closest('#rmb'))f.bot=0;else return;save();renderMenu()});
   $('addp').onclick=()=>{if(st.form.names.length<6){st.form.names.push('');save();renderMenu();$('n'+(st.form.names.length-1)).focus()}};
   $('mf').addEventListener('change',e=>{
     const f=st.form,t=e.target;
@@ -1353,7 +1411,7 @@ function start(d){
   $('mf').addEventListener('submit',e=>{e.preventDefault();slide(startMatch)});
   addEventListener('keydown',e=>{
     if(st.view!=='play'||e.target.closest('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;
-    if(tgm()){if(/^[0-3]$/.test(e.key)&&m.won===null&&!m.pend.length)tgtCommit(+e.key);else if(e.key==='Backspace'||e.key==='z'||e.key==='u')undo();return}
+    if(tgm()){if(/^[0-3]$/.test(e.key)&&m.won===null&&!m.pend.length&&!botUp())tgtCommit(+e.key);else if(e.key==='Backspace'||e.key==='z'||e.key==='u')undo();return}
     if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('⌫');else if(e.key==='Enter'&&!e.target.closest('button'))enterTotal();
     else if(e.key==='z'||e.key==='u')undo();
   });
@@ -1361,21 +1419,20 @@ function start(d){
   const gOK=()=>st.view==='play'&&m&&m.won===null&&m.ask==null;
   window.dartsGame={dart:(s,mu)=>dart(s,mu),pending:()=>gOK()?m.pend.length:-1,
     turn:()=>gOK()?m.pend.map(d=>d.sm||null):null,
-    setTurn:list=>{if(!gOK())return;const keep=m.pend;m.pend=[];
-      for(const [s,mu,un] of list.slice(0,3)){const sm=un?[s,mu,1]:[s,mu];const l=mu===0?'Miss':mu===3?'T'+s:mu===2?(s===25?'Bull':'D'+s):String(s);
-        if(tgm()){const t=tgtOf(tRound());m.pend.push({l,hit:mu>0&&s===t.s&&mu===t.mu,v:0,sm})}
-        else if(atc()){const q=seq(),idx=hitsOf(cur())+m.pend.filter(d=>d.hit).length;m.pend.push({l,hit:s===q[idx]&&ringOK(s,mu),v:0,sm})}
-        else{const rb=rem(cur())-psum();m.pend.push({v:s*mu,l,dbl:mu===2,atD:m.dbl&&(rb===50||(rb>=2&&rb<=40&&rb%2===0)),sm})}}
+    setTurn:list=>{if(!gOK()||botUp())return;m.pend=[];
+      for(const x of list.slice(0,3))m.pend.push(mkDart(...x));
       // checked out: end the leg straight away instead of waiting for the darts to be pulled out
       if(!tgm()&&!atc()&&m.pend.length&&rem(cur())===psum()&&(!m.dbl||m.pend.at(-1).dbl)){commit(psum(),m.pend);return}
       save();render()},
     // bull-off: a camera dart at board point (x,y) mm counts as the next player's bull throw
-    bull:(x,y)=>{if(st.view!=='bull'||!m)return false;const bo=m.bo;if(bo.pts.length>=bo.who.length)return true;
+    bull:(x,y)=>{if(st.view!=='bull'||!m)return false;const bo=m.bo;if(bo.pts.length>=bo.who.length||botBull())return true;
       bo.pts.push({p:bo.who[bo.pts.length],x:+x.toFixed(1),y:+y.toFixed(1),d:Math.hypot(x,y)});save();render();return true},
-    endTurn:()=>{if(!gOK()||!m.pend.length)return;atc()?atcCommit():tgm()?tgtCommit():commit(psum(),m.pend)},
+    endTurn:()=>{if(!gOK()||!m.pend.length||botUp())return;endPend()},
+    rush:()=>{if(m)botRush()},bot:()=>gOK()&&botUp(),
     playing:()=>!!(m&&st.view==='play'),
     // changes whenever a turn is finished (by the camera, a tap, the keypad, End turn, Undo) or a leg starts
-    turnId:()=>m?m.id+'/'+m.played+'/'+m.turns.length+'/'+(m.won===null?'p':'w'):''};
+    // (a bot's turn doesn't count: no darts of its own are on the real board)
+    turnId:()=>m?m.id+'/'+m.played+'/'+m.turns.filter(t=>!m.players[t.p].bot).length+'/'+(m.won===null?'p':'w'):''};
   window.claude?.hot?.snapshot?.(()=>{st.m=m;return st});
   render();
 }
@@ -2068,10 +2125,10 @@ plConnect();
   cb.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   var mb=document.querySelector('#menub .wrap');if(mb)mb.appendChild(cb);
   function setLive(on){live=on;if(on)awake();cb.classList.toggle('on',on);$('cam').classList.toggle('mini',on);liveBar();if(!on)fp.hidden=true;
-    if(on){var bb=document.querySelector('#intog [data-in=board]');if(bb&&document.body.dataset.in!=='board')bb.click(); // show the turn's darts and the board for fixing
+    if(on){var bb=document.querySelector('#intog [data-in=board]');if(bb){bb.disabled=false;bb.click()} // show the turn's darts and the board for fixing
       if(!stream)open();else{setMode('darts');fit()}}else{watchStop();close()}}
   cb.onclick=function(){if(live)return setLive(false);if(remote)return hostStop();sheet('choose')};
-  function gameDart(sm,bb){if(bb&&window.dartsGame.bull&&window.dartsGame.bull(bb[0],bb[1]))return;var tl=window.dartsGame&&window.dartsGame.turn();if(tl&&tl.length<3&&tl.every(function(x){return x})){tl.push(sm);window.dartsGame.setTurn(tl)}}
+  function gameDart(sm,bb){if(bb&&window.dartsGame.bull&&window.dartsGame.bull(bb[0],bb[1]))return;if(window.dartsGame)window.dartsGame.rush();var tl=window.dartsGame&&window.dartsGame.turn();if(tl&&tl.length<3&&tl.every(function(x){return x})){tl.push(sm);window.dartsGame.setTurn(tl)}}
 
   // Two phones: one films the board, the other keeps score. PeerJS (peerjs.min.js next to this page) helps the phones find each other,
   // then the darts go straight from phone to phone.
@@ -2091,7 +2148,7 @@ plConnect();
 
   // scoreboard phone
   var remote=false,rPeer=null,rConn=null,rCode='';
-  function hostStart(){remote=true;cb.classList.add('on');var bb=document.querySelector('#intog [data-in=board]');if(bb&&document.body.dataset.in!=='board')bb.click();
+  function hostStart(){remote=true;cb.classList.add('on');var bb=document.querySelector('#intog [data-in=board]');if(bb){bb.disabled=false;bb.click()}
     rCode=String(10000+Math.floor(Math.random()*90000));sheet('host','Starting…');liveBar();
     loadPJ(function(ok){if(!ok){sheet('host','Could not load the link helper. Check the internet connection.');return}if(!remote)return;
       if(rPeer)rPeer.destroy();rPeer=new Peer(PFX+rCode,popts);
@@ -2125,7 +2182,7 @@ plConnect();
   var fixI=-1,fixM=1;
   function liveBar(){var on=live||remote;lb.hidden=!on;if(!on||!window.dartsGame){document.body.classList.remove('lbd');return}var t=window.dartsGame.turn()||[];
     document.body.classList.toggle('lbd',document.body.dataset.v==='play'&&!((remote?remWait:waiting)&&t.length));
-    lb.innerHTML='<span>'+(remote?(rConn&&rConn.open?'Camera ✓':'Code '+rCode):'Camera')+'</span>'+((remote?remWait:waiting)?'<span class="lbw">Take all darts out first</span><button type="button" data-emp="1">It\'s empty</button>':document.body.dataset.v==='bull'?'<span style="flex:1">Throw at the bull</span>':[0,1,2].map(function(i){var d=t[i];return '<button type="button"'+(d&&d[2]?' class="uns" title="Not sure: check this dart"':'')+' data-fx="'+i+'"'+(i>t.length?' disabled':'')+'>'+(d?(d[1]===0?'Miss':d[1]===3?'T'+d[0]:d[1]===2?(d[0]===25?'Bull':'D'+d[0]):d[0]):'–')+'</button>'}).join(''))+'<button type="button" class="lbcal" data-cal="1" aria-label="Line up the board" title="Line up the board"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg></button>'.replace('class="lbcal"',remote?'class="lbcal" hidden':'class="lbcal"')}
+    lb.innerHTML='<span>'+(remote?(rConn&&rConn.open?'Camera ✓':'Code '+rCode):'Camera')+'</span>'+((remote?remWait:waiting)?'<span class="lbw">Take all darts out first</span><button type="button" data-emp="1">It\'s empty</button>':document.body.dataset.v==='bull'?'<span style="flex:1">Throw at the bull</span>':[0,1,2].map(function(i){var d=t[i];return '<button type="button"'+(d&&d[2]?' class="uns" title="Not sure: check this dart"':'')+' data-fx="'+i+'"'+(i>t.length||window.dartsGame.bot()?' disabled':'')+'>'+(d?(d[1]===0?'Miss':d[1]===3?'T'+d[0]:d[1]===2?(d[0]===25?'Bull':'D'+d[0]):d[0]):'–')+'</button>'}).join(''))+'<button type="button" class="lbcal" data-cal="1" aria-label="Line up the board" title="Line up the board"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg></button>'.replace('class="lbcal"',remote?'class="lbcal" hidden':'class="lbcal"')}
   setInterval(function(){if(live||remote)liveBar()},700);
   /* Keep the camera in step with the scoreboard: when a turn is finished there (a dart typed or tapped in,
      End turn, a checkout, Undo), the camera forgets the darts it saw and waits for them to be pulled out. */
@@ -2304,7 +2361,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-23-2302';
+var APP_VERSION='2026-12-24-1430';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
