@@ -1592,6 +1592,9 @@ plConnect();
   var vid=$('cvid'), can=$('ccan'), ctx=can.getContext('2d');
   var stream=null, track=null, hw=null, zoom=1, raf=0, mode='adj', pts=null, drag=-1, dOff=[0,0], test=null, H=null, Hi=null;
 
+  // Darts in the treble often come to rest against its inner wire (99 mm) and are then seen up to half a mm below it.
+  // In our photos every dart seen at 98.4 to 99 mm was a treble.
+  var TRI=98.4;
   // board point (mm, y down, 0 deg = right) of calibration dot i
   function bp(i){var a=ANG[i]*Math.PI/180;return [R_DBL*Math.cos(a),R_DBL*Math.sin(a)]}
   function defPts(){return [[.5,.2],[.8,.5],[.5,.8],[.2,.5]].map(function(p,i){var a=ANG[i]*Math.PI/180,r=.3;return [.5+r*Math.cos(a)*(can.height/can.width),.5+r*Math.sin(a)]})}
@@ -1644,7 +1647,7 @@ plConnect();
   function score(x,y){
     var r=Math.hypot(x,y);if(r<=8)return ['Bullseye',50];if(r<=17)return ['Outer bull',25];if(r>R_DBL)return ['Miss',0];
     var a=(Math.atan2(y,x)*180/Math.PI+90+9+720)%360,s=ORDER[Math.floor(a/18)];
-    if(r>=162)return ['Double '+s,2*s];if(r>=99&&r<=107)return ['Treble '+s,3*s];return ['Single '+s,s];
+    if(r>=162)return ['Double '+s,2*s];if(r>=TRI&&r<=107)return ['Treble '+s,3*s];return ['Single '+s,s];
   }
 
   /* Dart finder: compares the board before and after a throw (small RGBA frames, w x h).
@@ -1722,19 +1725,23 @@ plConnect();
   // share of the board area that differs between two small frames
   function chg(a,b){var c=0,t=0;for(var i=0;i<DW*DH;i+=3){if(!roi[i])continue;t++;var j=i*4;if(Math.abs(a[j]-b[j])+Math.abs(a[j+1]-b[j+1])+Math.abs(a[j+2]-b[j+2])>60)c++}return c/t}
   /* Was the phone nudged? Finds the small move [dx,dy] (small-frame px) that makes frame a fit frame b clearly better. */
-  function nudge(a,b){
+  function nudge(a,b,hi){hi=hi||(hiOk?hiRef[0]:null);
     function pts2(st){var L=[];for(var y=16;y<DH-16;y+=st)for(var x=16;x<DW-16;x+=st)if(roi[y*DW+x])L.push((y*DW+x)*4);return Int32Array.from(L)}
     var P5=pts2(5),P2=pts2(2);
     function cost(dx,dy,st){var s=0,L=st===5?P5:P2,o=(dy*DW+dx)*4;for(var q=0;q<L.length;q++){var j=L[q],k=j-o,v=Math.abs(a[k]-b[j])+Math.abs(a[k+1]-b[j+1])+Math.abs(a[k+2]-b[j+2]);s+=v>150?150:v}return s/L.length}
     var z=cost(0,0,2),best=1e9,bx=0,by=0,x,y,v;
     for(y=-14;y<=14;y++)for(x=-14;x<=14;x++){v=cost(x,y,5);if(v<best){best=v;bx=x;by=y}}
     var cx=bx,cy=by;best=1e9;for(y=cy-1;y<=cy+1;y++)for(x=cx-1;x<=cx+1;x++){v=cost(x,y,2);if(v<best){best=v;bx=x;by=y}}
-    if(!(bx||by)||best>=z*.8)return null;
+    if(z<4||best>=z*((bx||by)?.8:1.01))return null;
     // to a fraction of a small pixel, from the full-resolution copy of a
-    if(!hiOk)return best<z*.6?[bx,by]:null;
-    var S=hiRef[0].width/DW,X=Math.round(bx*S),Y=Math.round(by*S),go=true,n=0;a=smallOf(hiRef[0],[X/S,Y/S]);best=cost(0,0,2);
-    while(go&&n++<6){go=false;[[1,0],[-1,0],[0,1],[0,-1]].forEach(function(q){a=smallOf(hiRef[0],[(X+q[0])/S,(Y+q[1])/S]);var v=cost(0,0,2);if(v<best){best=v;X+=q[0];Y+=q[1];go=true}})}
-    return best<z*.6?[X/S,Y/S]:null}
+    if(!hi)return (bx||by)&&best<z*.6?[bx,by]:null;
+    var S=hi.width/DW,X=Math.round(bx*S),Y=Math.round(by*S),go=true,n=0;a=smallOf(hi,[X/S,Y/S]);best=cost(0,0,2);
+    while(go&&n++<6){go=false;[[1,0],[-1,0],[0,1],[0,-1]].forEach(function(q){a=smallOf(hi,[(X+q[0])/S,(Y+q[1])/S]);var v=cost(0,0,2);if(v<best){best=v;X+=q[0];Y+=q[1];go=true}})}
+    return (X||Y)&&best<z*.6?[X/S,Y/S]:null}
+  // the phone creeps by a pixel or two over a match: keep the empty-board picture lined up with what we see now
+  // is the board empty again? Few pixels differ, and none of them look like a dart (one near the numbers is mostly out of view)
+  function isEmpty(f){return !!base&&chg(f,base)<.006&&!findDart(base,f,DW,DH,roi,ed)}
+  function alignBase(f){if(!base||!hiBase||isEmpty(f))return;var m=nudge(base,f,hiBase);if(m){base=smallOf(hiBase,m);moveHi(hiBase,m)}}
   // small frame of full-resolution picture c, moved by m (small-frame px)
   function smallOf(c,m){pctx.drawImage(c,0,0,DW,DH);pctx.drawImage(c,m[0],m[1],DW,DH);return pctx.getImageData(0,0,DW,DH).data}
   function moved(a,m){var mx=Math.round(m[0]),my=Math.round(m[1]),o=new Uint8ClampedArray(a);for(var y=0;y<DH;y++){var q=y-my;if(q<0||q>=DH)continue;var x0=Math.max(0,mx),x1=Math.min(DW,DW+mx);o.set(a.subarray((q*DW+x0-mx)*4,(q*DW+x1-mx)*4),(y*DW+x0)*4)}return o}
@@ -1751,7 +1758,11 @@ plConnect();
     function step(x,y,u){var x0=Math.max(0,Math.round(x-B)),y0=Math.max(0,Math.round(y-B)),bw=Math.min(W,Math.round(x+B))-x0,bh=Math.min(Hh,Math.round(y+B))-y0;if(bw<10||bh<10)return null;
       var q;try{q=refineTip(crops(hiRef,x0,y0,bw,bh),crops(hiNow,x0,y0,bw,bh),bw,bh,x-x0,y-y0,u[0],u[1],S)}catch(e){return null}
       return q&&{x:q.x+x0,y:q.y+y0}}
-    var q=chaseTip(step,r.x*S,r.y*S,[r.ax,r.ay],expDir(r.x/DK,r.y/DK),S);
+    var e=expDir(r.x/DK,r.y/DK),b=behind(ref,prev,DW,DH,roi,r,e);
+    var q=chaseTip(step,r.x*S,r.y*S,[r.ax,r.ay],e,S),q2=b&&chaseTip(step,b.x*S,b.y*S,e,e,S);
+    if(q2&&(!q||(q2.x-q.x)*e[0]+(q2.y-q.y)*e[1]>0))q=q2;
+    var g=b?null:flightOnly(r,e,DW);r.hid=b?b.whole<60:!!g; // most of the dart is hidden: be unsure
+    if(g&&(!q||(q.x/S-g.x)*e[0]+(q.y/S-g.y)*e[1]<-15))q={x:g.x*S,y:g.y*S};
     return q&&{x:q.x/S/DK,y:q.y/S/DK};
   }
   /* The change is sometimes only the flight and the shaft, and then its own direction can be off by 25 degrees. So also
@@ -1760,6 +1771,26 @@ plConnect();
     var c=u[0]*e[0]+u[1]*e[1],best=null,bt=-1e9;(c<.98?[u,e]:[u]).forEach(function(v){
       var p={x:x,y:y},got=null;for(var k=0;k<4;k++){var q=step(p.x,p.y,v);if(!q)break;var f=(q.x-p.x)*v[0]+(q.y-p.y)*v[1];if(got&&f<2)break;got=q;p=q;if(f<8*S)break}
       if(got){var t=(got.x-x)*e[0]+(got.y-y)*e[1];if(t>bt+3){bt=t;best=got}}});
+    return best}
+  /* A new dart can sit partly behind the flight of one that is already in the board. Then only its own flight is seen as
+     one piece, and its barrel shows up as a second, thin piece further along the same line. Returns the far end of that
+     piece, or null when the dart was seen whole (65 to 85 small px long) or nothing lies ahead. */
+  // Only a flight was seen, and nothing of the barrel (a short, wide piece)? Then guess the tip from the usual dart length.
+  function flightOnly(r,e,w){var lo=0,hi=-1e9,c=0,cx=0,cy=0,n=r.pix.length,T=[];for(var i=0;i<n;i++){var x=r.pix[i]%w,y=(r.pix[i]/w)|0,t=(x-r.x)*e[0]+(y-r.y)*e[1];T.push(t);cx+=x/n;cy+=y/n;if(t<lo)lo=t;if(t>hi)hi=t}
+    if(-lo>=40)return null;T.forEach(function(t){if(hi-t<18)c++});if(c/18<=7)return null;
+    var m=(cx-r.x)*e[0]+(cy-r.y)*e[1];return {x:cx+e[0]*(hi-m+49),y:cy+e[1]*(hi-m+49)}}
+  function behind(a,b,w,h,roi,r,e){
+    var i,x,y,t,o,lo=0,cx=0,cy=0;for(i=0;i<r.pix.length;i++){x=r.pix[i]%w;y=(r.pix[i]/w)|0;cx+=x;cy+=y;t=(x-r.x)*e[0]+(y-r.y)*e[1];if(t<lo)lo=t}
+    cx/=r.pix.length;cy/=r.pix.length;if(-lo>=50)return null;
+    var t0=(r.x-cx)*e[0]+(r.y-cy)*e[1],max=t0+92+lo,mk=new Uint8Array(w*h),c=[];r.pix.forEach(function(i){mk[i]=2});
+    for(y=1;y<h-1;y++)for(x=1;x<w-1;x++){t=(x-cx)*e[0]+(y-cy)*e[1];if(t<t0-4||t>max)continue;o=Math.abs((y-cy)*e[0]-(x-cx)*e[1]);if(o>5+.1*t)continue;i=y*w+x;if(mk[i]||!roi[i])continue;
+      var s=0;for(var v=-1;v<=1;v++)for(var u=-1;u<=1;u++){var j=(i+v*w+u)*4,q=Math.abs(a[j]-b[j])+Math.abs(a[j+1]-b[j+1])+Math.abs(a[j+2]-b[j+2]);s+=q>255?255:q}
+      if(s>450){mk[i]=1;c.push(i)}}
+    var best=null;c.forEach(function(i0){if(mk[i0]!==1)return;var st=[i0],T0=1e9,T1=-1e9,N=[],P=[];mk[i0]=3;
+      while(st.length){var k=st.pop(),kx=k%w,ky=(k/w)|0,tt=(kx-cx)*e[0]+(ky-cy)*e[1];P.push([tt,k]);if(tt<T0)T0=tt;if(tt>T1)T1=tt;N.push((ky-cy)*e[0]-(kx-cx)*e[1]);
+        for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){var n=k+dy*w+dx;if(mk[n]===1){mk[n]=3;st.push(n)}}}
+      var L=T1-T0,whole=T1-t0-lo;if(P.length<40||L<12||P.length/L>9||whole<50)return;
+      if(!best||P.length>best.a){var sx=0,sy=0,m=0;P.forEach(function(p){if(p[0]>T1-3){sx+=p[1]%w;sy+=(p[1]/w)|0;m++}});best={a:P.length,x:sx/m,y:sy/m,len:L,whole:whole,w:P.length/L}}});
     return best}
   /* A,B: RGBA crops (one per frame) of the same box (bw x bh), before and now. (tx,ty): rough tip in the box,
      (ux,uy): unit direction towards the tip, S: full-res px per small-frame px. Walks along the dart and returns the last
@@ -1841,7 +1872,7 @@ plConnect();
   function setWait(on){if(on===waiting)return;waiting=on;dHint();liveBar();send({t:'empty',wait:on?1:0})}
   function startAnyway(){needEmpty=false;setWait(false);checked=false}
   // Unsure: would the score change if the tip were a little further along the dart, or a little to the side?
-  function unsure(d,r,sh){if(!sh)return true;
+  function unsure(d,r,sh){if(!sh||r.hid)return true;
     var b=ap(Hi,d.x,d.y),f=frame(d),s=toGame(b[0],b[1]);
     return [[-2,0],[1.5,0],[3,0],[0,1.5],[0,-1.5]].some(function(m){var g=toGame(b[0]+m[0]*f.u[0]+m[1]*f.v[0],b[1]+m[0]*f.u[1]+m[1]*f.v[1]);return g[0]!==s[0]||g[1]!==s[1]})}
   function watch(){
@@ -1860,9 +1891,10 @@ plConnect();
       if(rb&&!rb.big)refFromBase();
       else{setRef(f);if(!darts.length&&!clearing&&(!odd||!base))setBase(f);return}}
     // board back to how it was before the first dart (or a 4th change after 3 darts): the darts were pulled out
-    var out=!!(darts.length&&base&&chg(f,base)<.004),mvd=false;
+    if(clearing)alignBase(f);
+    var out=!!darts.length&&isEmpty(f),mvd=false;
     // while darts are being pulled out: back to the empty board means done
-    if(clearing&&base&&chg(f,base)<.004){clearing=false;setRef(f);setBase(f);return}
+    if(clearing&&isEmpty(f)){clearing=false;setRef(f);setBase(f);return}
     var r=out?{big:true}:findDart(ref,f,DW,DH,roi,ed);
     if(r&&!out){var m=nudge(ref,f);if(m){ // not the darts: the phone moved a little
       follow(m);mvd=true;
@@ -1872,6 +1904,7 @@ plConnect();
     if(!r){ // nothing new: a good moment to check that the dots still fit
       if(!darts.length&&!clearing&&Date.now()-lastCheck>30000&&chg(f,ref)<.002){setRef(f);recheck(true)}
       return}
+    if(!r.big&&!clearing){alignBase(f);if(isEmpty(f)){if(darts.length)r={big:true};else{setRef(f);setBase(f);return}}}
     if(!r.big&&r.pix){
       // a dart was taken OUT (that spot now looks like the empty board again): not a new dart
       var gone=base&&removed(r.pix,ref,f,base);
@@ -1887,16 +1920,18 @@ plConnect();
     if(r.big){setRef(f);var had=darts.length;darts=[];if(had)clearing=true;if(live&&window.dartsGame)window.dartsGame.endTurn();if(had)send({t:'out'}); // darts pulled out: the turn is over
       recheck();if(had&&!/moved/.test($('chint').textContent))dHint('Darts taken out. Throw again.');return}
     // two darts can land before the picture is still: look for another one away from the first
-    var found=[r],r2=darts.length<2?another(r,f):null;if(r2)found.push(r2);
-    found=found.map(function(q){return {r:q,sh:sharpTip(q),snap:snapShot()}});
+    function full(q){return {r:q,sh:sharpTip(q),snap:snapShot()}}
+    var found=[full(r)],r2=darts.length<2?another(r,f,found[0].sh):null;if(r2)found.push(full(r2));
     setRef(f);
     found.forEach(function(q){addDart(q.r,q.sh,q.snap,mvd||found.length>1)});
     liveBar();
   }
   function ed(x,y){return expDir(x/DK,y/DK)}
   // a second new dart in the same picture: blank out the first one (its whole length and flight) and look again
-  function another(r,f){var R2=new Uint8Array(roi),x,y;
-    for(y=0;y<DH;y++)for(x=0;x<DW;x++){var dx=x-r.x,dy=y-r.y,t=dx*r.ax+dy*r.ay,o=Math.abs(dy*r.ax-dx*r.ay);if(t<14&&t>-100&&o<20)R2[y*DW+x]=0}
+  function another(r,f,sh){var R2=new Uint8Array(roi),x,y,fw=14; // fw: when only the flight was seen, the dart itself goes on up to its sharp tip
+    if(sh)fw=Math.max(14,14+(sh.x*DK-r.x)*r.ax+(sh.y*DK-r.y)*r.ay);
+    if(r.hid)fw=Math.max(fw,70);
+    for(y=0;y<DH;y++)for(x=0;x<DW;x++){var dx=x-r.x,dy=y-r.y,t=dx*r.ax+dy*r.ay,o=Math.abs(dy*r.ax-dx*r.ay);if(t<fw&&t>-100&&o<20)R2[y*DW+x]=0}
     r.pix.forEach(function(i){R2[i]=0});
     var q=findDart(ref,f,DW,DH,R2,ed);
     if(!q||q.big||q.free||!q.pix||q.pix.length<Math.max(150,r.pix.length*.5)||(base&&removed(q.pix,ref,f,base))||darts.some(function(o){return o.pix&&overlap(q.pix,o.pix)>.3}))return null;
@@ -2117,7 +2152,7 @@ plConnect();
   }
 
   function toGame(x,y){var r=Math.hypot(x,y);if(r<=8)return [25,2];if(r<=17)return [25,1];if(r>R_DBL)return [0,0];
-    var s=ORDER[Math.floor(((Math.atan2(y,x)*180/Math.PI+90+9+720)%360)/18)];return [s,r>=162?2:r>=99&&r<=107?3:1]}
+    var s=ORDER[Math.floor(((Math.atan2(y,x)*180/Math.PI+90+9+720)%360)/18)];return [s,r>=162?2:r>=TRI&&r<=107?3:1]}
 
   // Camera scoring during a match: small live picture in the corner, darts go straight into the turn
   var live=false,cb=document.createElement('button');
@@ -2361,7 +2396,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-24-1430';
+var APP_VERSION='2026-12-24-1711';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
