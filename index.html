@@ -1944,6 +1944,8 @@ plConnect();
       else if(Date.now()-lastFit>6000){lastFit=Date.now();if(fitQ()<goodQ-.1)recheck(true)} // the dots are off: line up again
       return}
     if(r.big&&!out){
+      // all three darts are thrown, so the turn is over anyway: switch as soon as someone walks up to pull them out
+      if(darts.length>=3){darts=[];clearing=true;blockT=Date.now();if(live&&window.dartsGame)window.dartsGame.endTurn();send({t:'out'});dHint('Turn over. Pull the darts out.');liveBar();return}
       if(blocked())return;
       // the whole board is in view, but it looks different: a big bump, or other light. The empty board has to be learned again.
       blockT=0;if(base&&recheck.mv<3){base=relight(base,f);hiBase=null;if(chg(f,base)<.03){setRef(f);return}}
@@ -2451,7 +2453,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-24-1738';
+var APP_VERSION='2026-12-24-1745';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
