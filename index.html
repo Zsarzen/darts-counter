@@ -727,6 +727,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
   <label class="srow"><div><b>Ask darts at a double</b><small>After a typed checkout turn. Turn off for quicker play; checkouts then count as 1 dart.</small></div><input type="checkbox" class="sw" id="sask"></label>
   <label class="srow"><div><b>Keep screen on</b><small>Stops the phone from locking during a match</small></div><input type="checkbox" class="sw" id="sawake"></label>
   <h2 class="hlab">Look</h2>
+  <div class="srow"><div><b>Language</b></div><div class="sseg" id="slang"><button type="button" data-l="en" lang="en">English</button><button type="button" data-l="hu" lang="hu">Magyar</button></div></div>
   <label class="srow"><div><b>Falling snow</b><small>On the home screen</small></div><input type="checkbox" class="sw" id="ssnow"></label>
   <h2 class="hlab">Data</h2>
   <div class="srow"><div><b>Saved players</b><small id="scount"></small></div><button type="button" id="sdel" class="sdel">Delete all</button></div>
@@ -808,6 +809,78 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
   <div id="log"></div>
 </div></section>
 
+<script>
+/* Hungarian. The page is written in English; when the Settings switch says Magyar, every text is swapped as it appears.
+   New texts: add the English original and its translation to HU (or a pattern to HP). Untranslated texts simply stay English.
+   Players' own names are never touched (NAMES). */
+(function(){
+var HU={
+// home
+'Auto counter':'Automata számláló','Continue':'Folytatás','Play':'Játék','You':'Te','X01 · the classic':'X01 · a klasszikus','X01 · quick game':'X01 · gyors játék','Around the Clock':'Körbe a táblán','Random target':'Véletlen célpont','Hit the target with 3 darts':'Találd el a célt 3 nyíllal','Stats':'Statisztika','Players & their last 10 matches':'Játékosok és az utolsó 10 meccsük','Camera':'Kamera','Set up auto-scoring':'Automata pontozás beállítása','Settings':'Beállítások','Discard?':'Törlöd?','Tap again to discard this match':'Koppints újra a meccs törléséhez','Discard this match':'Meccs törlése','Home':'Főmenü',
+// settings
+'Match':'Meccs','Start with':'Kezdés ezzel','How you enter scores when a match begins':'Így írod be a pontokat a meccs elején','Keypad':'Számok','Board':'Tábla','Ask darts at a double':'Kérdezze a duplára dobott nyilakat','After a typed checkout turn. Turn off for quicker play; checkouts then count as 1 dart.':'Beírt kiszálló után. Kikapcsolva gyorsabb a játék, ilyenkor a kiszálló 1 nyílnak számít.','Keep screen on':'Képernyő ébren tartása','Stops the phone from locking during a match':'Meccs közben nem zár le a telefon','Look':'Megjelenés','Language':'Nyelv','Falling snow':'Hóesés','On the home screen':'A főmenüben','Data':'Adatok','Saved players':'Mentett játékosok','Delete all':'Összes törlése','Tap again':'Koppints újra','None yet':'Még nincs',
+// match setup
+'New match':'Új meccs','Players':'Játékosok','Saved:':'Mentve:','Add player':'Játékos hozzáadása','Play against a bot':'Játék bot ellen','Easier bot':'Könnyebb bot','Harder bot':'Nehezebb bot','Remove the bot':'Bot eltávolítása','Remove':'Eltávolítás','Beginner bot':'Kezdő bot','Easy bot':'Könnyű bot','Medium bot':'Közepes bot','Hard bot':'Nehéz bot','Pro bot':'Profi bot','Save':'Mentés','Saved':'Mentve','Stats will be saved for this player':'Ennek a játékosnak mentjük a statisztikáját','Tap to save this player and their stats':'Koppints a játékos és a statisztikája mentéséhez',
+'Game':'Játék','Targets':'Célpontok','Starting score':'Kezdő pontszám','Match length':'Meccs hossza','First to sets':'Nyert szettek','First to legs':'Nyert legek','First to sets: less':'Kevesebb nyert szett','First to sets: more':'Több nyert szett','First to legs: less':'Kevesebb nyert leg','First to legs: more':'Több nyert leg','Rounds per leg':'Körök legenként','Rounds per leg: less':'Kevesebb kör','Rounds per leg: more':'Több kör',
+'Rules':'Szabályok','Double Out':'Dupla kiszálló','Finish the leg on a double':'A leget duplával kell befejezni','Any':'Bármi','Doubles':'Duplák','Trebles':'Triplák','Any ring counts':'Bármelyik gyűrű számít','Only the double ring':'Csak a dupla gyűrű','Only the treble ring':'Csak a tripla gyűrű','Bull finish':'Bull a végén','Hit the bull after 20 to win':'A 20-as után a bull kell a győzelemhez','Bull-off':'Kezdés bullra dobással','Closest to the bull starts':'A bullhoz legközelebbi kezd','Start match':'Meccs indítása',
+// match
+'Darts counter':'Darts számláló','Main menu':'Főmenü','Double out':'Dupla kiszálló','Any finish':'Bármilyen kiszálló','Hit':'Talált','Miss':'Mellé','End turn':'Kör vége','Undo':'Vissza','Bot throws':'A bot dob','Target':'Célpont','Last':'Előző','Legs':'Leg','Sets':'Szett','To throw':'Dob','Checkout':'Kiszálló','Bust':'Sok','No darts yet':'Még nincs dobás','Done':'Kész','Or type the whole turn\'s score':'Vagy írd be a teljes kör pontszámát','Hits on target?':'Hány találat?','End or undo the tapped darts first':'Előbb zárd le a táblán bevitt kört','Delete':'Törlés','Enter score':'Pontszám beírása','This leg, turn by turn':'Ez a leg körönként',
+'Tap the board where each dart landed: thin outer ring is a double, inner ring is a treble.':'Koppints a táblán oda, ahova a nyíl ment: a külső vékony gyűrű a dupla, a belső a tripla.',
+'Darts at a double?':'Hány nyíl ment duplára?','Undo turn':'Kör visszavonása',
+'Throw for the bull':'Dobás a bullra','Throw again':'Új dobás','Bullseye ·':'Bullseye ·',
+// win screen and stats
+'Wins the match':'Megnyerte a meccset','Wins the leg':'Megnyerte a leget','Next leg':'Következő leg','Next set':'Következő szett','Rematch':'Visszavágó',
+'3-dart avg':'3 nyilas átlag','Checkout rate':'Kiszálló arány','Matches':'Meccs','Won':'Győzelem','Lost':'Vereség','180s':'180-as','High checkout':'Legjobb kiszálló','Clock hit rate':'Körbe a táblán találati arány','Target hit rate':'Célpont találati arány','Doubles hit rate':'Dupla találati arány','Trebles hit rate':'Tripla találati arány','Best doubles':'Legjobb duplák','Worst doubles':'Leggyengébb duplák','Best trebles':'Legjobb triplák','Worst trebles':'Leggyengébb triplák','Legs won':'Nyert leg','Hits':'Találat','Darts':'Nyilak','Hit rate':'Találati arány','Solo':'Egyedül','Last matches':'Utolsó meccsek','No finished matches yet.':'Még nincs befejezett meccs.','Show less':'Kevesebb','Delete player':'Játékos törlése','Tap again to delete':'Koppints újra a törléshez','Based on each player\'s last 10 matches.':'A játékosok utolsó 10 meccse alapján.',
+'No saved players yet. When you set up a match, tap':'Még nincs mentett játékos. A meccs beállításakor koppints a','next to a player’s name: they appear here, and their stats are added after each match.':'gombra a játékos neve mellett: itt fog megjelenni, és minden meccs után bővül a statisztikája.',
+'Update available · tap to refresh':'Új verzió érhető el · koppints a frissítéshez','Password':'Jelszó','Enter':'Belépés','Wrong password':'Hibás jelszó',
+// camera screen
+'Close camera':'Kamera bezárása','Close':'Bezárás','Link phone':'Telefon összekötése','Linked':'Összekötve','Zoom out':'Kicsinyítés','Zoom in':'Nagyítás','Light':'Fény','Darker':'Sötétebb','Brighter':'Világosabb','Adjust':'Igazítás','Test':'Teszt','Clear darts':'Nyilak törlése','Find board':'Tábla keresése',
+'Drag each yellow dot onto the':'Húzd a sárga pontokat a','outer edge of the double ring':'dupla gyűrű külső szélére',', where the two numbers meet. The white lines should then sit on the wires.':', oda, ahol a két szám találkozik. Ekkor a fehér vonalak a drótokra esnek.','Tap anywhere on the board to see what a dart there would score.':'Koppints bárhova a táblán, és megmutatja, mennyit érne ott egy nyíl.','That dart scores':'Ez a nyíl ennyit ér:',
+'Looking for the board…':'Tábla keresése…','I couldn\'t find the board. Make sure the whole board is in the picture, then tap':'Nem találom a táblát. Legyen az egész tábla a képen, majd koppints újra a','again, or drag the dots yourself.':'gombra, vagy húzd a helyükre a pontokat.','Board found.':'Megvan a tábla.','Check that the white lines sit on the wires. If a dot is off, drag it.':'Nézd meg, hogy a fehér vonalak a drótokon vannak-e. Ha egy pont nincs a helyén, húzd oda.','Not sure I found it. Check the white lines, then drag the dots or tap':'Nem biztos, hogy jól találtam meg. Nézd meg a fehér vonalakat, majd húzd arrébb a pontokat, vagy koppints a','again.':'gombra újra.',
+'Starting camera…':'Kamera indítása…','This browser can\'t use the camera here. Open the page from its web address in Safari or Chrome.':'Ez a böngésző itt nem tudja használni a kamerát. Nyisd meg az oldalt a webcímén, Safariban vagy Chrome-ban.','Camera access was blocked. Allow the camera for this page in your phone\'s settings, then try again.':'A kamera le van tiltva. Engedélyezd ennek az oldalnak a telefon beállításaiban, majd próbáld újra.','The camera could not start.':'Nem sikerült elindítani a kamerát.',
+'The picture moved, so I lined the board up again.':'A kép elmozdult, ezért újra beállítottam a táblát.','Turn over. Pull the darts out.':'Vége a körnek. Húzd ki a nyilakat.','Darts taken out. Throw again.':'Kihúztad a nyilakat. Dobhatsz újra.','Take all the darts out first.':'Előbb húzd ki az összes nyilat.','The camera needs to see the empty board once.':'A kamerának egyszer látnia kell az üres táblát.','It is empty, start':'Üres, kezdhetjük','Linked to the scoreboard.':'Összekötve az eredményjelzővel.','Throw a dart and keep out of the picture until it shows up.':'Dobj egy nyilat, és ne állj a képbe, amíg meg nem jelenik.','Connecting to the scoreboard… Throw a dart and keep out of the picture until it shows up.':'Kapcsolódás az eredményjelzőhöz… Dobj egy nyilat, és ne állj a képbe, amíg meg nem jelenik.','Watching the board.':'Figyelem a táblát.','Throw a dart':'Dobj egy nyilat','and keep out of the picture until it shows up here.':', és ne állj a képbe, amíg meg nem jelenik itt.',
+// camera in a match, two phones
+'Camera scoring':'Kamerás pontozás','Use this phone\'s camera':'Ennek a telefonnak a kamerája','Use another iPhone as the camera':'Másik iPhone legyen a kamera','Cancel':'Mégse','Hide':'Elrejtés','Link the camera phone':'Kamerás telefon összekötése','On the':'A','camera phone':'kamerás telefonon',': open this page, tap':': nyisd meg ezt az oldalt, koppints a','in the main menu, then':'gombra a főmenüben, majd a',', and type this code:':' gombra, és írd be ezt a kódot:','Waiting for the camera phone…':'Várakozás a kamerás telefonra…','Type the code shown on the':'Írd be, milyen kódot mutat az','scoreboard phone':'eredményjelző telefon','Code':'Kód','Link':'Összekötés','Unlink':'Szétkapcsolás','The code has 5 digits.':'A kód 5 számjegyű.','Starting…':'Indítás…','Could not load the link helper. Check the internet connection.':'Nem sikerült betölteni az összekötést. Ellenőrizd az internetet.','Camera phone linked!':'Kamerás telefon összekötve!','Can\'t find the scoreboard with code':'Nem találom az eredményjelzőt ezzel a kóddal:','. Check the code, and keep the scoreboard phone on its match. Trying again…':'. Ellenőrizd a kódot, és hagyd az eredményjelző telefont a meccsen. Újrapróbálom…',
+'Camera ✓':'Kamera ✓','Take all darts out first':'Előbb húzd ki a nyilakat','It\'s empty':'Üres','Throw at the bull':'Dobj a bullra','Line up the board':'Tábla beállítása','Not sure: check this dart':'Nem biztos: ellenőrizd ezt a nyilat','Single':'Szimpla','Double':'Dupla','Treble':'Tripla',
+// saved dart photos
+'Photos':'Fotók','Packing…':'Csomagolás…','All photos sent':'Minden fotó elküldve','Send photos (zip)':'Fotók küldése (zip)','Send again from the start':'Küldés újra az elejétől','Review darts (all done)':'Nyilak átnézése (kész)','Previous':'Előző','Next':'Következő','Correct ✓':'Helyes ✓','Not a dart':'Nem nyíl','Before':'Előtte','Skip':'Kihagyás','Clear answer':'Válasz törlése','Tap the photo exactly where the':'Koppints a fotón pontosan oda, ahol a nyíl','point':'hegye','goes into the board. The cyan ring is where the camera put it.':'a táblába megy. A kék kör mutatja, hova tette a kamera.','Not answered yet':'Még nincs válasz','Answered: correct':'Válasz: helyes','Answered: not a dart':'Válasz: nem nyíl','Answered: point marked':'Válasz: hegy megjelölve'
+};
+var DT={Double:'Dupla',Treble:'Tripla',Single:'Szimpla'};
+var HP=[
+[/^Set (\d+), leg (\d+)$/,'$1. szett, $2. leg'],[/^Leg (\d+)$/,'$1. leg'],[/^Round (\d+) of (\d+)$/,'Kör: $1/$2'],
+[/^First to (\d+) sets, and each set is first to (\d+) legs?(\.?)$/,function(_,a,b,d){return d?a+' nyert szettig, szettenként '+b+' nyert legig.':a+' szettig, '+b+' legig'}],[/^First to (\d+) legs?(\.?)$/,function(_,a,d){return d?a+' nyert legig.':a+' legig'}],
+[/^Avg (.+)$/,'Átl. $1'],[/^Hits (\d+) of (\d+) darts$/,'$1 találat $2 nyílból'],[/^(\d+) of (\d+) legs won$/,'$1 nyert leg a szükséges $2-ból'],[/^(.*\S) (\d+) hits$/,'$1 $2 találat'],
+[/^Hit ([DT]\d+|Bull)$/,'Talált: $1'],[/^(\d+) is not possible with 3 darts$/,'Nem lehet 3 nyíllal: $1'],
+[/^Hit the bullseye \(50\) after ([DT]20) to win$/,'A $1 után a bullseye (50) kell a győzelemhez'],
+[/^Hit 1 to 20 in order(, then the bull)?\. Tap where each dart landed; (?:only the (double|treble) ring counts|any ring of the right number counts)\.$/,function(_,b,r){return 'Találd el sorban 1-től 20-ig'+(b?', majd a bullt':'')+'. Koppints oda, ahova a nyíl ment; '+(r?'csak a '+(r==='double'?'dupla':'tripla')+' gyűrű számít.':'a jó szám bármelyik gyűrűje számít.')}],
+[/^Player (\d)$/,'$1. játékos'],[/^Player (\d) name$/,'$1. játékos neve'],[/^Remove player (\d)$/,'$1. játékos eltávolítása'],[/^Averages about (\d+)$/,'Átlaga kb. $1'],[/^Level (\d) of 5$/,'$1. szint az 5-ből'],
+[/^(\d+) players?$/,'$1 játékos'],[/^(\d+) players? with their stats$/,'$1 játékos a statisztikájával'],[/^best avg ([\d.]+) (\(.*\))$/,'legjobb átlag: $1 $2'],[/^Version (.*)$/,'Verzió: $1'],[/^Show all (\d+)$/,'Mind a $1 mutatása'],[/^vs (.*)$/,'Ellenfél: $1'],
+[/^Tie-break! (.*)$/,function(_,r){return 'Szétdobás! '+tr(r)}],[/^(.*) throws at the bull\.$/,'$1 dob a bullra.'],[/^(.*), throw at the bull and tap where your dart landed\.$/,'$1, dobj a bullra, és koppints oda, ahova a nyilad ment.'],
+[/^It's a tie between (.*)\. Throw again!$/,function(_,n){return 'Döntetlen: '+n.replace(/ and /g,' és ')+'. Dobjatok újra!'}],[/^(.*) is closest and throws first\.$/,'$1 van a legközelebb, kezdhet.'],
+[/^(.*) checked out (\d+)$/,'$1 kiszállója: $2'],[/^(.*) scored (\d+)$/,'$1 dobása: $2'],[/^(.*) bust$/,'$1 besokallt'],[/^Wins set (\d+)$/,'Megnyerte a(z) $1. szettet'],
+[/^(Double|Treble|Single) (\d+)( = \d+)?$/,function(_,a,n,e){return DT[a]+' '+n+(e||'')}],[/^Outer bull( = 25| 25)?$/,'Külső bull$1'],
+[/^Dart (\d)( was)?$/,function(_,n,w){return n+'. nyíl'+(w?':':'')}],[/^Code (.+)$/,'Kód: $1'],[/^Connection problem \((.*)\)\. Trying again…$/,'Kapcsolódási hiba ($1). Újrapróbálom…'],
+[/^(Take the darts out to start again\. )?Wrong\? Drag the yellow mark onto the tip(?: \(learned from (\d+)\))?\.$/,function(_,a,n){return (a?'Húzd ki a nyilakat az újrakezdéshez. ':'')+'Nem jó? Húzd a sárga jelet a nyíl hegyére'+(n?' (eddig '+n+' javításból tanult)':'')+'.'}],
+[/^Photos \((\d+)\)$/,'Fotók ($1)'],[/^(\d+) saved darts$/,'$1 mentett nyíl'],[/^Review darts \((\d+) to do\)$/,'Nyilak átnézése (még $1)'],[/^Send next part \((\d+) left\)$/,'Következő rész küldése (még $1)'],[/^Delete the (\d+) sent photos$/,'$1 elküldött fotó törlése'],[/^Tap again to delete (\d+)$/,'Koppints újra: $1 törlése'],[/^seen (.*)$/,'látta: $1'],[/^fixed to (.*)$/,'javítva: $1']
+];
+var AT=['aria-label','title','placeholder'],NAMES='.nm,#wtx,#wsc span,#saved button,#wst th,.bl b,#marks,.ps h2,#log h3,#home h1,script,style',on=false;
+function one(s){if(Object.prototype.hasOwnProperty.call(HU,s))return HU[s];for(var i=0;i<HP.length;i++)if(HP[i][0].test(s))return s.replace(HP[i][0],HP[i][1]);return null}
+function tr(s){if(!/[A-Za-z]/.test(s))return s;var m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s),r=one(m[2]);
+  if(r===null)r=m[2].indexOf(' · ')<0?m[2]:m[2].split(/(\s+·\s+)/).map(function(x){var y=one(x);return y===null?x:y}).join('');
+  if(/^, /.test(r)&&!/^,/.test(m[2]))return r+m[3]; // a comma never follows a space
+  return m[1]+r+m[3]}
+function text(n){var p=n.parentElement;if(!p||n._hu===n.data||p.closest(NAMES))return;
+  var k=n.data.trim(),t=k==='Hit'&&p.closest('#mf')?'Mi számít':k==='Undo'&&p.closest('#win')?'Visszavonás':tr(n.data); /* same English word, different meaning or more room */ if(t!==n.data){n._en=n.data;n._hu=t;n.data=t}}
+function attrs(e){AT.forEach(function(a){var v=e.getAttribute(a);if(!v||e.localName==='section')return;var k=e._hu||(e._hu={});if(k[a]&&k[a][1]===v)return;var t=tr(v);if(t!==v){k[a]=[v,t];e.setAttribute(a,t)}})}
+function walk(r,f,g){if(r.nodeType===3)return f(r);if(r.nodeType!==1)return;g(r);var w=document.createTreeWalker(r,5),n;while(n=w.nextNode())n.nodeType===3?f(n):g(n)}
+var ob=new MutationObserver(function(L){L.forEach(function(q){if(q.type==='characterData')text(q.target);else if(q.type==='attributes')attrs(q.target);else q.addedNodes.forEach(function(n){walk(n,text,attrs)})})});
+window.dartsTr=function(s){return on?tr(s):s};
+window.dartsLang=function(l){var hu=l==='hu';if(hu===on)return;on=hu;document.documentElement.lang=hu?'hu':'en';
+  if(hu){walk(document.body,text,attrs);ob.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT})}
+  else{ob.disconnect();walk(document.body,function(n){if(n._hu!==undefined&&n._hu===n.data)n.data=n._en;delete n._hu},function(e){if(e._hu){for(var a in e._hu)if(e.getAttribute(a)===e._hu[a][1])e.setAttribute(a,e._hu[a][0]);delete e._hu}})}};
+try{dartsLang(JSON.parse(localStorage.getItem('darts-settings-v1')||'{}').lang)}catch(e){}
+})();
+</script>
 <script>if(!Array.prototype.at)Array.prototype.at=function(i){i=Math.trunc(i)||0;if(i<0)i+=this.length;return this[i]}; /* older iPhones */</script>
 <script>
 {
@@ -1026,7 +1099,7 @@ function statBlock(p){
     // smoothed, so one lucky dart doesn't rank above a target hit often
     const o=Object.keys(per).sort((u,v)=>(per[v][0]+1)/(per[v][1]+4)-(per[u][0]+1)/(per[u][1]+4)).map(n=>+n===25?'Bull':RING[k][1]+n);
     if(o.length>=6)more.push(['Best '+RING[k][0].toLowerCase(),o.slice(0,3).join(' ')],['Worst '+RING[k][0].toLowerCase(),o.slice(-3).reverse().join(' ')])});
-  const all=openAll.has(p.id),day=ts=>new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  const all=openAll.has(p.id),day=ts=>new Date(ts).toLocaleDateString(CFG.lang==='hu'?'hu-HU':undefined,{month:'short',day:'numeric'});
   const rows=(all?h:h.slice(0,3)).map(e=>`<li><span>${(e.vs||[]).length?'vs '+esc(e.vs.join(', ')):'Solo'}<small>${e.mode==='atc'?atcName(e.ring):e.mode==='tgt'?'Random target':e.start} · ${day(e.ts)}</small></span><span class="${e.won?'w':'l'}">${e.won?'Won':'Lost'} <b>${e.legsW}–${e.legsL}</b></span></li>`).join('');
   const fig=([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`;
   return `<article class="ps"><h2>${esc(p.name)}</h2>
@@ -1139,7 +1212,7 @@ function startMatch(){
   const f=st.form,used=new Set();
   f.made={}; // from here on, typing another name no longer renames the saved player
   const players=formNames().map((nm,i)=>{
-    const name=nm.trim()||'Player '+(i+1);let pid=null;
+    const name=nm.trim()||dartsTr('Player '+(i+1));let pid=null;
     if(keepOf(i)){const ex=savedBy(name);
       if(ex)pid=ex.id;else{pid=newId('p');plWrite({id:pid,name,hist:[]})}
       if(used.has(pid))pid=null;else used.add(pid)} // the same name twice: only the first one counts for the stats
@@ -1221,6 +1294,7 @@ function goSetup(k){slide(()=>{const f=st.form;if(k==='atc'||k==='tgt')f.mode=k;
 let sdelArm=false;
 function renderSettings(){
   document.querySelectorAll('#sinp [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===CFG.inp));
+  document.querySelectorAll('#slang [data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===(CFG.lang||'en')));
   $('sask').checked=CFG.ask;$('sawake').checked=CFG.awake;$('ssnow').checked=CFG.snow;
   const k=Object.keys(PL).length;$('scount').textContent=k?k+' player'+(k>1?'s':'')+' with their stats':'None yet';
   $('sdel').disabled=!k;$('sdel').classList.toggle('sure',sdelArm);$('sdel').textContent=sdelArm?'Tap again':'Delete all';
@@ -1382,6 +1456,7 @@ function start(d){
   $('kundo').onclick=()=>{if(kp){kp='';err='';render()}else undo()}; // half-typed score: clear that first
   $('tomenu').onclick=goHome;$('mback').onclick=goHome;$('sback').onclick=goHome;$('stback').onclick=goHome;
   $('toset').onclick=()=>slide(()=>{sdelArm=false;st.view='settings';save();render()});
+  $('slang').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;CFG.lang=b.dataset.l;setSave();renderSettings();dartsLang(CFG.lang)});
   $('sinp').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;CFG.inp=b.dataset.v;setSave();renderSettings()});
   $('settings').addEventListener('change',e=>{const t=e.target;if(t.id==='sask')CFG.ask=t.checked;else if(t.id==='sawake')CFG.awake=t.checked;else if(t.id==='ssnow'){CFG.snow=t.checked;window.dartsSnowWake&&window.dartsSnowWake()}setSave()});
   $('sdel').onclick=()=>{if(!sdelArm){sdelArm=true;renderSettings();setTimeout(()=>{if(sdelArm){sdelArm=false;st.view==='settings'&&renderSettings()}},4000);return}
@@ -1983,7 +2058,7 @@ plConnect();
     }
     if(!r.big&&darts.length>=3)r={big:true};
     if(r.big){setRef(f);var had=darts.length;darts=[];if(had)clearing=true;if(live&&window.dartsGame)window.dartsGame.endTurn();if(had)send({t:'out'}); // darts pulled out: the turn is over
-      recheck();if(had&&!/moved/.test($('chint').textContent))dHint('Darts taken out. Throw again.');return}
+      recheck();if(had&&!/moved|elmozdult/.test($('chint').textContent))dHint('Darts taken out. Throw again.');return}
     // two darts can land before the picture is still: look for another one away from the first
     function full(q){return {r:q,sh:sharpTip(q),snap:snapShot()}}
     var found=[full(r)],r2=darts.length<2?another(r,f,found[0].sh):null;if(r2)found.push(full(r2));
@@ -2468,7 +2543,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-24-2105';
+var APP_VERSION='2026-12-27-0010';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
