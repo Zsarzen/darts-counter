@@ -552,7 +552,7 @@ body[data-g=tgt] #tgk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
 /* Menu bar at the bottom of the main screens (not during setup or a match) */
 body{--tabs:calc(60px + env(safe-area-inset-bottom,0px))}
 #tabs{position:fixed;left:0;right:0;bottom:0;z-index:12;height:var(--tabs);padding-bottom:env(safe-area-inset-bottom,0px);background:#0a0a0a;border-top:1px solid #262626;view-transition-name:tabs}
-body:not([data-v=home]):not([data-v=stats]):not([data-v=settings]) #tabs{display:none}
+body:not(:is([data-v=home],[data-v=stats],[data-v=settings],[data-v=guide],[data-v=two])) #tabs{display:none}
 #tabs>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:560px;height:100%;margin:0 auto}
 #tabs button{display:grid;align-content:center;justify-items:center;gap:4px;min-height:0;padding:0;border:0;border-radius:0;color:#858585;font:600 12px/1 Barlow,sans-serif;-webkit-tap-highlight-color:transparent;transition:color .15s}
 #tabs svg{width:26px;height:26px;transition:transform .12s}
@@ -561,7 +561,45 @@ body:not([data-v=home]):not([data-v=stats]):not([data-v=settings]) #tabs{display
 #tabs button:focus-visible{outline:2px solid #fff;outline-offset:-4px;border-radius:12px}
 ::view-transition-group(tabs){z-index:3}
 ::view-transition{pointer-events:none}
-body:is([data-v=home],[data-v=stats],[data-v=settings]) #upd{bottom:var(--tabs);padding-bottom:8px}
+body:is([data-v=home],[data-v=stats],[data-v=settings],[data-v=guide],[data-v=two]) #upd{bottom:var(--tabs);padding-bottom:8px}
+/* Guide and Two phones */
+#home .mini{flex:none;max-height:none;grid-template-rows:none}
+#home .mini .tile{display:flex;align-items:center;gap:12px;height:58px;padding:0 16px}
+#home .mini b{font-size:20px}
+@media(max-width:350px){#home .mini .tile{padding:0 12px;gap:8px}#home .mini b{font-size:18px;white-space:nowrap}#twob .who .tile{padding:14px}#twob .who b{font-size:22px}}
+@media(max-height:600px){#home .mini .tile{height:46px}#home .tiles:not(.mini){flex-basis:226px;grid-template-rows:minmax(92px,150fr) minmax(59px,84fr) minmax(59px,84fr)}}
+.mini svg{width:24px;height:24px;flex:none;color:#9a9a9a}
+body:not([data-v=guide]) #guide,body:not([data-v=two]) #two{display:none}
+body:is([data-v=guide],[data-v=two]) :is(#game,#logband,#menub,#menu,#stats){display:none}
+.pg{background:#000;color:var(--cream);min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(24px + var(--tabs))}
+.pg .wrap{max-width:560px;display:grid;gap:10px}
+.pg .mtop{margin-bottom:4px}
+.bk{flex:none;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;margin-left:-8px}
+.gd{border-radius:16px;background:#101010;border:1px solid #262626}
+.gd summary,.gl{display:flex;align-items:center;justify-content:space-between;min-height:58px;padding:0 18px;font:600 18px Barlow,sans-serif;cursor:pointer;list-style:none}
+.gd summary::-webkit-details-marker{display:none}
+.gd summary::after{content:"";width:9px;height:9px;border:solid #8a8a8a;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg);transition:transform .2s}
+.gd[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.gl{width:100%;text-align:left}
+.gl i{font:400 30px/1 Barlow,sans-serif;color:#8a8a8a}
+.gd ol{margin:0;padding:2px 18px 18px;list-style:none;counter-reset:g;display:grid;gap:12px}
+.gd li{counter-increment:g;display:flex;gap:14px;font:500 16px/1.4 Barlow,sans-serif;color:#c4c4c4}
+.gd li::before{content:counter(g);font:700 18px/1.25 Oswald,sans-serif;color:#fff;width:12px;flex:none}
+.gd li b{color:#fff;font-weight:600}
+#twob{display:grid;gap:12px}
+#twob p{margin:0;font:500 16px/1.45 Barlow,sans-serif;color:#c4c4c4}
+#twob p b{color:#fff}
+#twob p.lh{font:700 24px/1.2 Oswald,sans-serif;color:#fff;margin-top:8px}
+#twob .who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#twob .who .tile{min-height:150px}
+#twob .who svg{width:38px;height:38px;position:absolute;top:18px;left:18px;color:#fff}
+#twob .who b{font-size:26px}
+#twob .lcode{font:700 76px/1.1 Oswald,sans-serif;letter-spacing:.12em;text-indent:.12em;text-align:center;background:#101010;border:1px solid #262626;border-radius:18px;padding:18px 0 22px}
+#twob .lst{text-align:center}
+#twob .lst:empty{display:none}
+#twob input{font:700 48px Oswald,sans-serif;text-align:center;letter-spacing:.15em;background:#101010;color:#fff;border:1px solid #2e2e2e;border-radius:18px;padding:14px 8px;width:100%}
+#twob>button{border:0;border-radius:16px;background:#1c1c1c;min-height:58px;font-size:18px}
+#twob>button.go{background:var(--red);font:700 22px Oswald,sans-serif}
 /* Settings */
 body:not([data-v=settings]) #settings{display:none}
 body[data-v=settings] #game,body[data-v=settings] #logband,body[data-v=settings] #menub,body[data-v=settings] #menu,body[data-v=settings] #stats{display:none}
@@ -718,6 +756,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
     <button type="button" class="tile wide" data-go="atc"><b>1 → 20</b><span>Around the Clock</span></button>
     <button type="button" class="tile wide tgtile" data-go="tgt"><b>Random target</b><span>Hit the target with 3 darts</span></button>
   </div>
+  <div class="tiles mini"><button type="button" class="tile" id="toguide"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v13.5c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.5C17 4.5 14 5 12 6.5zM12 6.5V20"/></g></svg><b>Guide</b></button><button type="button" class="tile" id="totwo"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="9" height="16" rx="2"/><path d="M15 8h4a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-4M7 17h1"/></g></svg><b>Two phones</b></button></div>
 </div>
 </section>
 
@@ -727,6 +766,9 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
   <button type="button" id="tocam"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.5h3L9 5h6l1.5 2.5h3A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13" r="3.6"/></g></svg><span>Camera</span></button>
   <button type="button" id="toset"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg><span>Settings</span></button>
 </div></nav>
+
+<section id="guide" class="band pg"><div class="wrap"><div class="mtop"><button id="gback" class="bk" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1>Guide</h1></div><details class="gd" open><summary>Start a match</summary><ol><li><span>On <b>Play</b>, tap the game you want.</span></li><li><span>Type the names. Tap <b>Save</b> next to a name to keep that player’s stats.</span></li><li><span>Choose the match length and the rules, then tap <b>Start match</b>.</span></li></ol></details><details class="gd"><summary>Enter your scores</summary><ol><li><span><b>Keypad</b>: type the total of your three darts and tap <b>OK</b>.</span></li><li><span><b>Board</b>: tap where each dart landed.</span></li><li><span>Checked out? Tap the green <b>Checkout</b> button.</span></li><li><span>Made a mistake? Tap <b>Undo</b>.</span></li></ol></details><details class="gd"><summary>Let the camera count</summary><ol><li><span>Put the phone on a stand, so that the whole board is in the picture.</span></li><li><span>Open <b>Camera</b> and tap <b>Find board</b>. The lines should sit on the rings of the board.</span></li><li><span>Start a match and tap the camera button at the top.</span></li><li><span>Throw. Your turn ends when you pull the darts out.</span></li></ol></details><details class="gd"><summary>Fix a wrong dart</summary><ol><li><span>The darts of this turn are shown at the top of the match.</span></li><li><span>Tap the wrong one and choose the right number.</span></li></ol></details><button type="button" class="gd gl" id="gtwo">Play with two phones<i aria-hidden="true">›</i></button></div></section>
+<section id="two" class="band pg"><div class="wrap"><div class="mtop"><button id="tback" class="bk" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1>Two phones</h1></div><div id="twob"></div></div></section>
 
 <section id="settings" class="band"><div class="wrap">
   <div class="mtop"><h1>Settings</h1></div>
@@ -1233,7 +1275,7 @@ function startMatch(){
   });
   if(f.bot)players.push({name:'Bot '+f.bot,legs:0,sets:0,pid:null,bot:f.bot});
   m={id:newId('m'),setup:JSON.parse(JSON.stringify(f)),past:[],mode:f.mode,rounds:f.rounds||10,tgts:[],bull:f.mode==='atc'&&f.atcBull,ring:f.mode==='atc'?f.ring||0:0,start:f.start,dbl:f.dbl,sets:f.sets,legs:f.legs,players,first:f.bull&&players.length>1?null:0,bo:{who:players.map((_,i)=>i),pts:[]},played:0,setNo:1,legNo:1,turns:[],pend:[],won:null,champ:null};
-  kp='';err='';st.inp=CFG.inp;
+  kp='';err='';st.inp=window.dartsRemote&&dartsRemote()?'board':CFG.inp;
   st.view=f.bull&&players.length>1?'bull':'play';
   save();render();
 }
@@ -1367,8 +1409,9 @@ function render(){
   document.body.dataset.in=inp;botSync();
   document.querySelectorAll('#intog [data-in]').forEach(b=>{b.classList.toggle('on',b.dataset.in===inp);b.disabled=botOn});
   wakeSync();
-  [['tohome','home'],['tostats','stats'],['toset','settings']].forEach(([b,v])=>st.view===v?$(b).setAttribute('aria-current','page'):$(b).removeAttribute('aria-current'));
+  [['tohome','home'],['tostats','stats'],['toset','settings']].forEach(([b,v])=>st.view===v||v==='home'&&(st.view==='guide'||st.view==='two')?$(b).setAttribute('aria-current','page'):$(b).removeAttribute('aria-current'));
   if(st.view!=='play')$('celeb').classList.remove('show');
+  if(st.view==='guide'||st.view==='two')return;
   if(st.view==='settings')return renderSettings();
   if(st.view==='home')return renderHome();
   if(st.view==='menu')return renderMenu();
@@ -1469,10 +1512,13 @@ function start(d){
   $('askundo').onclick=undo;
   $('kco').onclick=()=>{if(canCo())commit(rem(cur()),null)};
   $('kundo').onclick=()=>{if(kp){kp='';err='';render()}else undo()}; // half-typed score: clear that first
+  $('toguide').onclick=()=>slide(()=>{st.view='guide';save();render()});
+  $('totwo').onclick=$('gtwo').onclick=()=>slide(()=>{st.view='two';window.dartsTwo&&window.dartsTwo();save();render()});
+  $('gback').onclick=goHome;$('tback').onclick=goHome;
   $('tomenu').onclick=goHome;$('mback').onclick=goHome;
   // menu bar: slides towards the tab you tap; tapping the open one goes back to the top
   const TABS=['home','stats','settings'],tab=(b,v)=>$(b).onclick=()=>{if(st.view===v)return scrollTo({top:0,behavior:'smooth'});
-    slide(()=>{sdelArm=false;delArm=null;st.view=v;save();render()},TABS.indexOf(v)<TABS.indexOf(st.view))};
+    slide(()=>{sdelArm=false;delArm=null;st.view=v;save();render()},TABS.indexOf(v)<TABS.indexOf(st.view)||v==='home')};
   tab('tohome','home');tab('tostats','stats');tab('toset','settings');
   $('slang').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;CFG.lang=b.dataset.l;setSave();renderSettings();dartsLang(CFG.lang)});
   $('sinp').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;CFG.inp=b.dataset.v;setSave();renderSettings()});
@@ -2335,30 +2381,42 @@ plConnect();
   var popts=window.DARTS_PEER||{debug:0},PFX='dartscounter-';
   function loadPJ(cb){if(window.Peer)return cb(true);var sc=document.createElement('script');sc.src='peerjs.min.js';sc.onload=function(){cb(true)};sc.onerror=function(){cb(false)};document.head.appendChild(sc)}
   var lk=document.createElement('div');lk.id='linkp';lk.className='fixlike';lk.hidden=true;document.body.appendChild(lk);
-  function sheet(k,msg){lk.hidden=false;var h='';
+  // the Two phones page shows the same steps on a full page instead of the pop-up
+  function onPage(){return document.body.dataset.v==='two'}
+  function page(k,msg){var h;
+    if(k==='who')h='<p>One phone films the board, the other one keeps the score. Open this app on both.</p><p class="lh">What is this phone?</p><div class="who"><button type="button" class="tile" data-lk="join1"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.5h3L9 5h6l1.5 2.5h3A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13" r="3.6"/></g></svg><b>Camera</b><span>Films the board</span></button><button type="button" class="tile" data-lk="host"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M6.5 12h2M15.5 12h2"/></g></svg><b>Scoreboard</b><span>Shows the score</span></button></div>';
+    else if(k==='host')h='<p>On the <b>camera phone</b>, tap <b>Two phones</b>, then <b>Camera</b>, and type this code:</p><div class="lcode">'+(rCode||'…')+'</div><p class="lst">'+(msg||'Waiting for the camera phone…')+'</p><button type="button" class="go" data-lk="game">Choose a game</button><button type="button" data-lk="stop">Stop linking</button>';
+    else h='<p>Tap <b>Two phones</b>, then <b>Scoreboard</b> on the other phone. Type the code it shows:</p><input id="lkin" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Code" aria-label="Code"><p class="lst">'+(msg||'')+'</p><button type="button" data-lk="join" class="go">Link</button>'+(linked?'<button type="button" data-lk="unlink">Unlink</button>':'');
+    $('twob').innerHTML=h}
+  window.dartsTwo=function(){page(remote?'host':'who',rConn&&rConn.open?'<b>Camera phone linked!</b>':'')};
+  function shown(){return !lk.hidden||(onPage()&&!!document.querySelector('#twob .lcode'))}
+  function sheet(k,msg){if(onPage()&&$('cam').hidden)return page(k,msg);lk.hidden=false;var h='';
     if(k==='choose')h='<p class="lh">Camera scoring</p><button type="button" data-lk="self" class="go">Use this phone\'s camera</button><button type="button" data-lk="host">Use another iPhone as the camera</button>';
     else if(k==='host')h='<p class="lh">Link the camera phone</p><p>On the <b>camera phone</b>: open this page, tap <b>Camera</b> in the main menu, then <b>Link phone</b>, and type this code:</p><div class="lcode">'+(rCode||'…')+'</div><p class="lst">'+(msg||'Waiting for the camera phone…')+'</p>';
     else if(k==='join')h='<p class="lh">Link phone</p><p>Type the code shown on the <b>scoreboard phone</b>:</p><input id="lkin" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Code"><button type="button" data-lk="join" class="go">Link</button><p class="lst">'+(msg||'')+'</p>'+(linked?'<button type="button" data-lk="unlink">Unlink</button>':'');
     lk.innerHTML='<div>'+h+'<button type="button" data-lk="close" class="fcan">'+(k==='host'?'Hide':'Cancel')+'</button></div>';
     if(k==='join'){var i=$('lkin');i.value=cCode||'';setTimeout(function(){i.focus()},50)}}
-  lk.addEventListener('click',function(e){var b=e.target.closest('[data-lk]');if(!b)return;var k=b.dataset.lk;
+  function lkTap(e){var b=e.target.closest('[data-lk]');if(!b)return;var k=b.dataset.lk;
     if(k==='close')lk.hidden=true;else if(k==='self'){lk.hidden=true;setLive(true)}else if(k==='host')hostStart();
-    else if(k==='join'){var v=($('lkin').value||'').replace(/\D/g,'');if(v.length!==5){sheet('join','The code has 5 digits.');return}lk.hidden=true;camLink(v)}
-    else if(k==='unlink'){lk.hidden=true;camUnlink()}});
+    else if(k==='join'){var v=($('lkin').value||'').replace(/\D/g,'');if(v.length!==5){sheet('join','The code has 5 digits.');return}lk.hidden=true;camLink(v);if($('cam').hidden)open()}
+    else if(k==='unlink'){lk.hidden=true;camUnlink();if(onPage())page('who')}
+    else if(k==='join1'){if(remote)hostStop();page('join')}else if(k==='stop'){hostStop();page('who')}else if(k==='game')$('tohome').click()}
+  lk.addEventListener('click',lkTap);$('twob').addEventListener('click',lkTap);
 
   // scoreboard phone
   var remote=false,rPeer=null,rConn=null,rCode='';
-  function hostStart(){remote=true;cb.classList.add('on');var bb=document.querySelector('#intog [data-in=board]');if(bb){bb.disabled=false;bb.click()}
+  function hostStart(){if(linked)camUnlink();remote=true;cb.classList.add('on');var bb=document.querySelector('#intog [data-in=board]');if(bb){bb.disabled=false;bb.click()}
     rCode=String(10000+Math.floor(Math.random()*90000));sheet('host','Starting…');liveBar();
     loadPJ(function(ok){if(!ok){sheet('host','Could not load the link helper. Check the internet connection.');return}if(!remote)return;
       if(rPeer)rPeer.destroy();rPeer=new Peer(PFX+rCode,popts);
-      rPeer.on('open',function(){if(!lk.hidden)sheet('host')});
+      rPeer.on('open',function(){if(shown())sheet('host')});
       rPeer.on('connection',function(c){if(rConn)rConn.close();rConn=c;sbTid=null;
-        c.on('open',function(){liveBar();if(!lk.hidden){sheet('host','<b>Camera phone linked!</b>');setTimeout(function(){lk.hidden=true},1200)}});
+        c.on('open',function(){liveBar();if(shown()){sheet('host','<b>Camera phone linked!</b>');setTimeout(function(){lk.hidden=true},1200)}});
         c.on('data',function(d){if(!d||!window.dartsGame)return;if(d.t==='dart')gameDart([d.s,d.m,d.u?1:0],d.x!=null?[d.x,d.y]:null);else if(d.t==='empty')remWait=!!d.wait;else if(d.t==='out')window.dartsGame.endTurn();liveBar()});
         c.on('close',function(){if(rConn===c){rConn=null;remWait=false}liveBar()})});
       rPeer.on('disconnected',function(){if(remote)try{rPeer.reconnect()}catch(e){}});
-      rPeer.on('error',function(e){if(e.type==='unavailable-id'){hostStart();return}if(!lk.hidden)sheet('host','Connection problem ('+e.type+'). Trying again…');setTimeout(function(){if(remote&&rPeer&&rPeer.disconnected)try{rPeer.reconnect()}catch(x){}},3000)})})}
+      rPeer.on('error',function(e){if(e.type==='unavailable-id'){hostStart();return}if(shown())sheet('host','Connection problem ('+e.type+'). Trying again…');setTimeout(function(){if(remote&&rPeer&&rPeer.disconnected)try{rPeer.reconnect()}catch(x){}},3000)})})}
+  window.dartsRemote=function(){return remote};
   function hostStop(){remote=false;cb.classList.remove('on');if(rPeer)rPeer.destroy();rPeer=rConn=null;lk.hidden=true;liveBar()}
 
   // camera phone
