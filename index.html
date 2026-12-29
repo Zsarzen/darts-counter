@@ -960,9 +960,10 @@ function atcDart(s,mult){
   m.pend.push({l,hit,v:0,sm:[s,mult]});
   if(idx+(hit?1:0)>=q.length||m.pend.length===3)atcCommit();else{save();render()}
 }
+const smOf=ds=>ds.map(d=>d.sm); // kept with a finished turn, so Undo can take back just its last dart
 function atcCommit(){
   const p=cur(),hits=m.pend.filter(d=>d.hit).length;
-  const t={p,pts:0,hits,d:m.pend.map(d=>d.l),h:m.pend.map(d=>d.hit?1:0),bust:false};
+  const t={p,pts:0,hits,d:m.pend.map(d=>d.l),sm:smOf(m.pend),h:m.pend.map(d=>d.hit?1:0),bust:false};m.redo=0;
   if(hitsOf(p)+hits>=seq().length){
     t.prev={legs:m.players.map(x=>x.legs),sets:m.players.map(x=>x.sets)};
     m.won=p;const w=m.players[p];w.legs++;
@@ -988,8 +989,8 @@ function tgtDart(s,mult){
 }
 function tgtCommit(hits){
   const p=cur(),byBoard=hits==null;if(byBoard)hits=m.pend.filter(d=>d.hit).length;
-  const t={p,pts:0,hits,d:byBoard?m.pend.map(d=>d.l):['×'+hits],n:byBoard?m.pend.length:3,tg:TGL(tgtOf(tRound()))};
-  m.turns.push(t);m.pend=[];
+  const t={p,pts:0,hits,d:byBoard?m.pend.map(d=>d.l):['×'+hits],n:byBoard?m.pend.length:3,tg:TGL(tgtOf(tRound()))};if(byBoard)t.sm=smOf(m.pend);
+  m.turns.push(t);m.pend=[];m.redo=0;
   if(m.turns.length>=tLen()*n()){
     const tot=m.players.map((_,i)=>tTot(i)),w=tot.indexOf(Math.max(...tot));
     t.prev={legs:m.players.map(x=>x.legs),sets:m.players.map(x=>x.sets)};
@@ -1142,7 +1143,7 @@ function canDbl(lo,hi){if(lo<=50&&hi>=50)return true;for(let v=Math.max(lo,2);v<
 function commit(pts,darts){
   const p=cur(),left=rem(p)-pts;
   const bust=left<0||(m.dbl&&left===1)||(left===0&&m.dbl&&(darts?!darts.at(-1).dbl:!checkout(pts,3))); // a typed 159 or 180 can't end on a double
-  const r0=rem(p),t={p,pts,d:darts?darts.map(x=>x.l):null,bust};
+  const r0=rem(p),t={p,pts,d:darts?darts.map(x=>x.l):null,bust};if(darts)t.sm=smOf(darts);m.redo=0;
   if(m.dbl){if(darts)t.dd=darts.filter(x=>x.atD).length;else if(!CFG.ask)t.dd=(!bust&&left===0)?1:0;else if((!bust&&left===0)||(r0<=50&&checkout(r0,3)&&canDbl(Math.max(r0-pts,0),r0)))m.ask=m.turns.length}
   if(!bust&&left===0){
     t.prev={legs:m.players.map(x=>x.legs),sets:m.players.map(x=>x.sets)};
@@ -1167,9 +1168,13 @@ function dart(s,mult){
 const canUndo=()=>(m.pend.length>0&&!botUp())||m.turns.some(t=>!m.players[t.p].bot);
 function undo(){
   kp='';err='';m.ask=null;
-  const pop=()=>{const t=m.turns.pop();if(t.prev){if(m.champ!==null)unrecordMatch();m.players.forEach((x,i)=>{x.legs=t.prev.legs[i];x.sets=t.prev.sets[i]});m.won=null;m.champ=null}};
+  const pop=()=>{const t=m.turns.pop();if(t.prev){if(m.champ!==null)unrecordMatch();m.players.forEach((x,i)=>{x.legs=t.prev.legs[i];x.sets=t.prev.sets[i]});m.won=null;m.champ=null}return t};
   if(m.pend.length&&!botUp())m.pend.pop();
-  else if(canUndo()){botStop();m.pend=[];while(m.players[m.turns.at(-1).p].bot)pop();pop()} // against a bot: back to the player's own last turn
+  else if(canUndo()){botStop();m.pend=[];while(m.players[m.turns.at(-1).p].bot)pop(); // against a bot: back to the player's own last turn
+    const t=pop();
+    // darts from the board or the camera: only the last one goes, the rest stay in the turn. A typed total goes as a whole.
+    if(t.sm){for(const x of t.sm.slice(0,-1))m.pend.push(mkDart(...x));if(m.pend.length){m.redo=1;st.inp='board'}}} // show the darts that are left
+  if(!m.pend.length)m.redo=0;
   save();render();
 }
 let picking=false;
@@ -1511,13 +1516,14 @@ function start(d){
     turn:()=>gOK()?m.pend.map(d=>d.sm||null):null,
     setTurn:list=>{if(!gOK()||botUp())return;m.pend=[];
       for(const x of list.slice(0,3))m.pend.push(mkDart(...x));
+      if(m.redo&&turnFull())return endPend(); // a turn reopened with Undo: the darts may be out already, so don't wait for that
       // checked out: end the leg straight away instead of waiting for the darts to be pulled out
       if(!tgm()&&!atc()&&m.pend.length&&rem(cur())===psum()&&(!m.dbl||m.pend.at(-1).dbl)){commit(psum(),m.pend);return}
       save();render()},
     // bull-off: a camera dart at board point (x,y) mm counts as the next player's bull throw
     bull:(x,y)=>{if(st.view!=='bull'||!m)return false;const bo=m.bo;if(bo.pts.length>=bo.who.length||botBull())return true;
       bo.pts.push({p:bo.who[bo.pts.length],x:+x.toFixed(1),y:+y.toFixed(1),d:Math.hypot(x,y)});save();render();return true},
-    endTurn:()=>{if(!gOK()||!m.pend.length||botUp())return;endPend()},
+    endTurn:()=>{if(!gOK()||!m.pend.length||botUp()||m.redo)return;endPend()},
     rush:()=>{if(m)botRush()},bot:()=>gOK()&&botUp(),
     playing:()=>!!(m&&st.view==='play'),
     // changes whenever a turn is finished (by the camera, a tap, the keypad, End turn, Undo) or a leg starts
@@ -2543,7 +2549,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-27-0010';
+var APP_VERSION='2026-12-29-1920';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
