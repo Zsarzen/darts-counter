@@ -1671,7 +1671,7 @@ plConnect();
     setTimeout(function(){bd.classList.remove('hit');void bd.getBoundingClientRect();bd.classList.add('hit');if(D.length>=n){line();box.classList.add('thr')}},230);
     if(n<3){tm=setTimeout(clear,6000);return}
     tm=setTimeout(function(){var t=D.reduce(function(a,d){return a+d[1]},0);sc.textContent=t;box.classList.add('sum');if(t===180&&window.fire180&&document.body.dataset.v==='home')fire180();tm=setTimeout(clear,t===180?3200:2200)},650)}
-  bd.addEventListener('click',function(){if(Math.random()<.3)hit((Math.random()-.5)*22,-103+(Math.random()-.5)*6);else hit(gauss()*34,-100+gauss()*38)});
+  bd.addEventListener('click',function(){if(Math.random()<.35)hit((Math.random()-.5)*22,-103+(Math.random()-.5)*6);else hit(gauss()*34,-100+gauss()*38)});
   window.dartsLogo=hit;
 })();
 </script>
