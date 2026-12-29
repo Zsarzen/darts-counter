@@ -315,13 +315,13 @@ body[data-v=home] #game,body[data-v=home] #logband,body[data-v=home] #menub,body
 #home{background:#000;color:var(--cream);min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 #home .wrap{max-width:560px;display:grid;gap:12px}
 .hhero{display:flex;align-items:center;gap:16px;margin:8px 0 10px}
-#hboard{width:84px;height:84px;flex:none;filter:drop-shadow(0 0 18px #d3262c40)}
+#hboard{width:84px;height:84px;flex:none}
 #hboard text{display:none}
 #hboard path,#hboard circle{stroke:#333;stroke-width:.6}
 .hhero h1{font:700 56px/0.9 Oswald,sans-serif;margin:0;letter-spacing:.02em;text-transform:uppercase}
 .hhero p{margin:2px 0 0;font:600 15px Barlow,sans-serif;letter-spacing:.35em;text-transform:uppercase;color:#8a8a8a}
 .hhero p.auto{display:flex;align-items:center;gap:8px;letter-spacing:.28em}
-.hhero .rec{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:recp 1.8s ease-in-out infinite;flex:none}
+.hhero .rec{width:8px;height:8px;border-radius:50%;background:var(--red);animation:recp 1.8s ease-in-out infinite;flex:none}
 @keyframes recp{50%{opacity:.25;box-shadow:none}}
 .hlab{font:600 13px Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#8a8a8a;margin:10px 0 -2px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -331,11 +331,9 @@ body[data-v=home] #game,body[data-v=home] #logband,body[data-v=home] #menub,body
 .tile span{font:500 14px Barlow,sans-serif;color:#9a9a9a}
 .tile.big{min-height:150px}
 .tile.big b{font-size:clamp(56px,17vw,76px);line-height:.9}
-.tile.big::before{content:"";position:absolute;top:16px;left:18px;width:28px;height:4px;border-radius:2px;background:var(--red)}
-.tile.big+.tile.big::before{background:var(--green)}
 .tile.wide{grid-column:1/-1;min-height:84px;padding-right:48px}
 .tile .arr{position:absolute;right:18px;top:50%;transform:translateY(-50%);font:400 34px/1 Barlow,sans-serif;font-style:normal;color:#666}
-.ctile{border:2px solid var(--red);background:linear-gradient(135deg,#2a0a0b,#101010 70%);min-height:0}
+.ctile{border:2px solid var(--red);min-height:0}
 #cont.ctile{border-color:var(--red);margin:0}
 .ctile small{font:600 12px Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#ff8a8e}
 .ctile b{font-size:26px}
@@ -2549,7 +2547,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-29-1920';
+var APP_VERSION='2026-12-29-1935';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
