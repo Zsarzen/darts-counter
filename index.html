@@ -312,7 +312,7 @@ header.band{padding-top:max(10px,env(safe-area-inset-top,0px))}
 /* Home screen */
 body:not([data-v=home]) #home{display:none}
 body[data-v=home] #game,body[data-v=home] #logband,body[data-v=home] #menub,body[data-v=home] #menu,body[data-v=home] #stats{display:none}
-#home{background:#000;color:var(--cream);display:flex;min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(16px + var(--tabs))}
+#home{background:#000;color:var(--cream);display:flex;min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(4px + var(--tabs))}
 #home .wrap{max-width:560px;width:100%;display:flex;flex-direction:column;gap:12px}
 .hhero{display:flex;align-items:center;gap:16px;margin:8px 0 10px}
 #hboard{width:84px;height:84px;flex:none}
@@ -563,12 +563,17 @@ body:not(:is([data-v=home],[data-v=stats],[data-v=settings],[data-v=guide],[data
 ::view-transition{pointer-events:none}
 body:is([data-v=home],[data-v=stats],[data-v=settings],[data-v=guide],[data-v=two]) #upd{bottom:var(--tabs);padding-bottom:8px}
 /* Guide and Two phones */
-#home .mini{flex:none;max-height:none;grid-template-rows:none}
-#home .mini .tile{display:flex;align-items:center;gap:12px;height:58px;padding:0 16px}
-#home .mini b{font-size:20px}
-@media(max-width:350px){#home .mini .tile{padding:0 12px;gap:8px}#home .mini b{font-size:18px;white-space:nowrap}#twob .who .tile{padding:14px}#twob .who b{font-size:22px}}
-@media(max-height:600px){#home .mini .tile{height:46px}#home .tiles:not(.mini){flex-basis:226px;grid-template-rows:minmax(92px,150fr) minmax(59px,84fr) minmax(59px,84fr)}}
-.mini svg{width:24px;height:24px;flex:none;color:#9a9a9a}
+#home .hrows{flex:none;margin:0 2px}
+.hrows button{display:flex;align-items:center;gap:14px;width:100%;height:53px;min-height:0;padding:0 6px 0 0;border:0;border-radius:0;text-align:left;transition:opacity .12s}
+.hrows button:active{opacity:.6}
+.hrows button+button{border-top:1px solid #222}
+.hrows svg{width:26px;height:26px;flex:none;color:#b8b8b8}
+.hrows span{flex:1;min-width:0;display:grid;gap:1px}
+.hrows b{font:600 17px/1.2 Barlow,sans-serif}
+.hrows small{font:500 14px/1.2 Barlow,sans-serif;color:#8a8a8a}
+.ch{width:9px;height:9px;flex:none;border:solid #666;border-width:2px 2px 0 0;transform:rotate(45deg)}
+@media(max-width:350px){#twob .who .tile{padding:14px}#twob .who b{font-size:22px}}
+@media(max-height:600px){#home .hrows{display:flex;gap:12px}.hrows small,.hrows .ch{display:none}.hrows button{height:44px;gap:10px}.hrows button+button{border:0}#home .tiles{flex-basis:226px;grid-template-rows:minmax(92px,150fr) minmax(59px,84fr) minmax(59px,84fr)}}
 body:not([data-v=guide]) #guide,body:not([data-v=two]) #two{display:none}
 body:is([data-v=guide],[data-v=two]) :is(#game,#logband,#menub,#menu,#stats){display:none}
 .pg{background:#000;color:var(--cream);min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(24px + var(--tabs))}
@@ -581,7 +586,7 @@ body:is([data-v=guide],[data-v=two]) :is(#game,#logband,#menub,#menu,#stats){dis
 .gd summary::after{content:"";width:9px;height:9px;border:solid #8a8a8a;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg);transition:transform .2s}
 .gd[open] summary::after{transform:translateY(2px) rotate(225deg)}
 .gl{width:100%;text-align:left}
-.gl i{font:400 30px/1 Barlow,sans-serif;color:#8a8a8a}
+.gl .ch{border-color:#8a8a8a;margin-right:2px}
 .gd ol{margin:0;padding:2px 18px 18px;list-style:none;counter-reset:g;display:grid;gap:12px}
 .gd li{counter-increment:g;display:flex;gap:14px;font:500 16px/1.4 Barlow,sans-serif;color:#c4c4c4}
 .gd li::before{content:counter(g);font:700 18px/1.25 Oswald,sans-serif;color:#fff;width:12px;flex:none}
@@ -749,14 +754,13 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
 <section id="home" class="band"><canvas id="snow" aria-hidden="true"></canvas><div class="wrap">
   <div class="hhero"><svg id="hboard" viewBox="-205 -205 410 410" aria-hidden="true"></svg><div><h1>Darts</h1><p class="auto"><i class="rec" aria-hidden="true"></i>Auto counter</p></div></div>
   <div class="cwrap" id="cwrap"><button type="button" id="cont" class="tile ctile"><small>Continue</small><b id="ctitle"></b><span id="cline"></span></button><button type="button" id="cdrop" aria-label="Discard this match">✕</button></div>
-  <h2 class="hlab">Play</h2>
   <div class="tiles">
     <button type="button" class="tile big" data-go="501"><b>501</b><span>X01 · the classic</span></button>
     <button type="button" class="tile big" data-go="301"><b>301</b><span>X01 · quick game</span></button>
     <button type="button" class="tile wide" data-go="atc"><b>1 → 20</b><span>Around the Clock</span></button>
     <button type="button" class="tile wide tgtile" data-go="tgt"><b>Random target</b><span>Hit the target with 3 darts</span></button>
   </div>
-  <div class="tiles mini"><button type="button" class="tile" id="toguide"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v13.5c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.5C17 4.5 14 5 12 6.5zM12 6.5V20"/></g></svg><b>Guide</b></button><button type="button" class="tile" id="totwo"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="9" height="16" rx="2"/><path d="M15 8h4a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-4M7 17h1"/></g></svg><b>Two phones</b></button></div>
+  <div class="hrows"><button type="button" id="toguide"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v13.5c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.5C17 4.5 14 5 12 6.5zM12 6.5V20"/></g></svg><span><b>Guide</b><small>How everything works</small></span><i class="ch" aria-hidden="true"></i></button><button type="button" id="totwo"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="9" height="16" rx="2"/><path d="M15 8h4a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-4M7 17h1"/></g></svg><span><b>Two phones</b><small>Use a second phone as the camera</small></span><i class="ch" aria-hidden="true"></i></button></div>
 </div>
 </section>
 
@@ -767,7 +771,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
   <button type="button" id="toset"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg><span>Settings</span></button>
 </div></nav>
 
-<section id="guide" class="band pg"><div class="wrap"><div class="mtop"><button id="gback" class="bk" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1>Guide</h1></div><details class="gd" open><summary>Start a match</summary><ol><li><span>On <b>Play</b>, tap the game you want.</span></li><li><span>Type the names. Tap <b>Save</b> next to a name to keep that player’s stats.</span></li><li><span>Choose the match length and the rules, then tap <b>Start match</b>.</span></li></ol></details><details class="gd"><summary>Enter your scores</summary><ol><li><span><b>Keypad</b>: type the total of your three darts and tap <b>OK</b>.</span></li><li><span><b>Board</b>: tap where each dart landed.</span></li><li><span>Checked out? Tap the green <b>Checkout</b> button.</span></li><li><span>Made a mistake? Tap <b>Undo</b>.</span></li></ol></details><details class="gd"><summary>Let the camera count</summary><ol><li><span>Put the phone on a stand, so that the whole board is in the picture.</span></li><li><span>Open <b>Camera</b> and tap <b>Find board</b>. The lines should sit on the rings of the board.</span></li><li><span>Start a match and tap the camera button at the top.</span></li><li><span>Throw. Your turn ends when you pull the darts out.</span></li></ol></details><details class="gd"><summary>Fix a wrong dart</summary><ol><li><span>The darts of this turn are shown at the top of the match.</span></li><li><span>Tap the wrong one and choose the right number.</span></li></ol></details><button type="button" class="gd gl" id="gtwo">Play with two phones<i aria-hidden="true">›</i></button></div></section>
+<section id="guide" class="band pg"><div class="wrap"><div class="mtop"><button id="gback" class="bk" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1>Guide</h1></div><details class="gd" open><summary>Start a match</summary><ol><li><span>On <b>Play</b>, tap the game you want.</span></li><li><span>Type the names. Tap <b>Save</b> next to a name to keep that player’s stats.</span></li><li><span>Choose the match length and the rules, then tap <b>Start match</b>.</span></li></ol></details><details class="gd"><summary>Enter your scores</summary><ol><li><span><b>Keypad</b>: type the total of your three darts and tap <b>OK</b>.</span></li><li><span><b>Board</b>: tap where each dart landed.</span></li><li><span>Checked out? Tap the green <b>Checkout</b> button.</span></li><li><span>Made a mistake? Tap <b>Undo</b>.</span></li></ol></details><details class="gd"><summary>Let the camera count</summary><ol><li><span>Put the phone on a stand, so that the whole board is in the picture.</span></li><li><span>Open <b>Camera</b> and tap <b>Find board</b>. The lines should sit on the rings of the board.</span></li><li><span>Start a match and tap the camera button at the top.</span></li><li><span>Throw. Your turn ends when you pull the darts out.</span></li></ol></details><details class="gd"><summary>Fix a wrong dart</summary><ol><li><span>The darts of this turn are shown at the top of the match.</span></li><li><span>Tap the wrong one and choose the right number.</span></li></ol></details><button type="button" class="gd gl" id="gtwo">Play with two phones<i class="ch" aria-hidden="true"></i></button></div></section>
 <section id="two" class="band pg"><div class="wrap"><div class="mtop"><button id="tback" class="bk" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1>Two phones</h1></div><div id="twob"></div></div></section>
 
 <section id="settings" class="band"><div class="wrap">
