@@ -312,8 +312,8 @@ header.band{padding-top:max(10px,env(safe-area-inset-top,0px))}
 /* Home screen */
 body:not([data-v=home]) #home{display:none}
 body[data-v=home] #game,body[data-v=home] #logband,body[data-v=home] #menub,body[data-v=home] #menu,body[data-v=home] #stats{display:none}
-#home{background:#000;color:var(--cream);min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-#home .wrap{max-width:560px;display:grid;gap:12px}
+#home{background:#000;color:var(--cream);display:flex;min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(16px + var(--tabs))}
+#home .wrap{max-width:560px;width:100%;display:flex;flex-direction:column;gap:12px}
 .hhero{display:flex;align-items:center;gap:16px;margin:8px 0 10px}
 #hboard{width:84px;height:84px;flex:none}
 #hboard text{display:none}
@@ -329,7 +329,10 @@ body[data-v=home] #game,body[data-v=home] #logband,body[data-v=home] #menub,body
 .tile:active{transform:scale(.97);background:#181818}
 .tile b{font:700 30px/1 Oswald,sans-serif}
 .tile span{font:500 14px Barlow,sans-serif;color:#9a9a9a}
-.tile.big{min-height:150px}
+/* the games fill the space above the menu bar, so home never needs scrolling */
+#home .tiles{flex:1;max-height:540px;grid-template-rows:minmax(104px,2fr) minmax(66px,1fr) minmax(66px,1fr)}
+#home .tile{min-height:0}
+@media(max-height:700px){#home{padding-top:max(8px,env(safe-area-inset-top))}#home .wrap,#home .tiles{gap:8px}#home .hhero{margin:2px 0 4px}#hboard{width:64px;height:64px}#home .hhero h1{font-size:44px}#home .hhero p{font-size:13px}#home .tile{padding:10px 16px}#home .tile b{font-size:26px}#home .tile.big b{font-size:56px}}
 .tile.big b{font-size:clamp(56px,17vw,76px);line-height:.9}
 .tile.wide{grid-column:1/-1;min-height:84px;padding-right:48px}
 .tile .arr{position:absolute;right:18px;top:50%;transform:translateY(-50%);font:400 34px/1 Barlow,sans-serif;font-style:normal;color:#666}
@@ -405,11 +408,9 @@ label.orow{cursor:pointer}
 .form>.go:active{transform:scale(.98)}
 /* Stats: same grouped rows */
 body[data-v=stats] #menub{display:none}
-#stats.band{background:#000;color:var(--cream);min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#stats.band{background:#000;color:var(--cream);min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(24px + var(--tabs))}
 #stats .wrap{max-width:560px}
 #stats .mtop{margin-bottom:0}
-#stback{flex:none;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;margin-left:-8px;color:var(--cream)}
-#stback:active{background:#242424}
 #stats .note{margin:4px 0 0;color:#8a8a8a}
 #slist{grid-template-columns:minmax(0,1fr);gap:36px;margin-top:22px}
 .ps h2{font-size:30px;margin:0 0 12px;overflow-wrap:anywhere}
@@ -548,16 +549,24 @@ body[data-g=tgt] #tgk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
 #celeb.tata .ct::before{background:#fff}
 @keyframes cpop{from{transform:translateY(24px) scale(.94);opacity:0}}
 @keyframes cfade{0%,90%{opacity:1}100%{opacity:0}}
-/* Settings gear: small, bottom right of the home screen */
-#toset{justify-self:end;margin-top:6px;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;border:1px solid #2a2a2a;background:#101010e6;color:#8a8a8a;display:grid;place-items:center;transition:transform .3s}
-#toset:active{transform:rotate(60deg) scale(.94);color:#fff}
-body:not([data-v=home]) #toset{display:none}
+/* Menu bar at the bottom of the main screens (not during setup or a match) */
+body{--tabs:calc(60px + env(safe-area-inset-bottom,0px))}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:12;height:var(--tabs);padding-bottom:env(safe-area-inset-bottom,0px);background:#0a0a0a;border-top:1px solid #262626;view-transition-name:tabs}
+body:not([data-v=home]):not([data-v=stats]):not([data-v=settings]) #tabs{display:none}
+#tabs>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:560px;height:100%;margin:0 auto}
+#tabs button{display:grid;align-content:center;justify-items:center;gap:4px;min-height:0;padding:0;border:0;border-radius:0;color:#858585;font:600 12px/1 Barlow,sans-serif;-webkit-tap-highlight-color:transparent;transition:color .15s}
+#tabs svg{width:26px;height:26px;transition:transform .12s}
+#tabs button:active svg{transform:scale(.9)}
+#tabs [aria-current]{color:#fff}
+#tabs button:focus-visible{outline:2px solid #fff;outline-offset:-4px;border-radius:12px}
+::view-transition-group(tabs){z-index:3}
+::view-transition{pointer-events:none}
+body:is([data-v=home],[data-v=stats],[data-v=settings]) #upd{bottom:var(--tabs);padding-bottom:8px}
 /* Settings */
 body:not([data-v=settings]) #settings{display:none}
 body[data-v=settings] #game,body[data-v=settings] #logband,body[data-v=settings] #menub,body[data-v=settings] #menu,body[data-v=settings] #stats{display:none}
-#settings{background:#000;color:var(--cream);min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#settings{background:#000;color:var(--cream);min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(24px + var(--tabs))}
 #settings .wrap{max-width:560px;display:grid;gap:10px}
-#sback{flex:none;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;margin-left:-8px;color:var(--cream);background:transparent}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-radius:16px;background:#101010;border:1px solid #262626;cursor:pointer}
 .srow>div:first-child{display:grid;gap:3px;min-width:0}
 .srow b{font:600 17px Barlow,sans-serif}
@@ -702,24 +711,24 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
 <section id="home" class="band"><canvas id="snow" aria-hidden="true"></canvas><div class="wrap">
   <div class="hhero"><svg id="hboard" viewBox="-205 -205 410 410" aria-hidden="true"></svg><div><h1>Darts</h1><p class="auto"><i class="rec" aria-hidden="true"></i>Auto counter</p></div></div>
   <div class="cwrap" id="cwrap"><button type="button" id="cont" class="tile ctile"><small>Continue</small><b id="ctitle"></b><span id="cline"></span></button><button type="button" id="cdrop" aria-label="Discard this match">✕</button></div>
-  <h2 class="hlab">Play</h2>
   <div class="tiles">
     <button type="button" class="tile big" data-go="501"><b>501</b><span>X01 · the classic</span></button>
     <button type="button" class="tile big" data-go="301"><b>301</b><span>X01 · quick game</span></button>
     <button type="button" class="tile wide" data-go="atc"><b>1 → 20</b><span>Around the Clock</span></button>
     <button type="button" class="tile wide tgtile" data-go="tgt"><b>Random target</b><span>Hit the target with 3 darts</span></button>
   </div>
-  <h2 class="hlab">You</h2>
-  <div class="tiles">
-    <button type="button" class="tile wide" id="tostats"><b>Stats</b><span id="hstat">Players &amp; their last 10 matches</span><i class="arr" aria-hidden="true">›</i></button>
-    <button type="button" class="tile wide" id="tocam"><b>Camera</b><span>Set up auto-scoring</span><i class="arr" aria-hidden="true">›</i></button>
-  </div>
-  <button type="button" id="toset" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
 </div>
 </section>
 
+<nav id="tabs"><div>
+  <button type="button" id="tohome"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.6"/></g><circle cx="12" cy="12" r="1.7" fill="currentColor"/></svg><span>Play</span></button>
+  <button type="button" id="tostats"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M5 20v-7M12 20V4M19 20v-11"/></svg><span>Stats</span></button>
+  <button type="button" id="tocam"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.5h3L9 5h6l1.5 2.5h3A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13" r="3.6"/></g></svg><span>Camera</span></button>
+  <button type="button" id="toset"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg><span>Settings</span></button>
+</div></nav>
+
 <section id="settings" class="band"><div class="wrap">
-  <div class="mtop"><button id="sback" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1>Settings</h1></div>
+  <div class="mtop"><h1>Settings</h1></div>
   <h2 class="hlab">Match</h2>
   <div class="srow"><div><b>Start with</b><small>How you enter scores when a match begins</small></div><div class="sseg" id="sinp"><button type="button" data-v="kp">Keypad</button><button type="button" data-v="board">Board</button></div></div>
   <label class="srow"><div><b>Ask darts at a double</b><small>After a typed checkout turn. Turn off for quicker play; checkouts then count as 1 dart.</small></div><input type="checkbox" class="sw" id="sask"></label>
@@ -797,7 +806,7 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
 </main>
 
 <section class="band" id="stats"><div class="wrap">
-  <div class="mtop"><button id="stback" type="button" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1>Stats</h1></div>
+  <div class="mtop"><h1>Stats</h1></div>
   <p class="note" id="snote2">Based on each player's last 10 matches.</p>
   <div id="slist"></div>
 </div></section>
@@ -1282,17 +1291,18 @@ function renderHome(){
   const live=m&&m.champ===null;$('cwrap').style.display=live?'':'none';dropArm(false);
   if(live){$('ctitle').textContent=(m.mode==='atc'?atcName(m.ring):m.mode==='tgt'?'Random target':m.start)+(m.sets>1?' · Set '+m.setNo+', leg '+m.legNo:' · Leg '+m.legNo);
     $('cline').textContent=m.players.map((p,i)=>p.name+' '+(m.mode==='atc'?tLabel(hitsOf(i)):m.mode==='tgt'?tTot(i)+' hits':rem(i))).join('  ·  ')}
-  const ps=Object.values(PL);let best=null;
-  ps.forEach(p=>{const x=(p.hist||[]).slice(0,10).filter(e=>e.mode!=='atc'&&e.mode!=='tgt'),t=x.reduce((s,e)=>s+(e.turns||0),0);if(t){const a=x.reduce((s,e)=>s+(e.pts||0),0)/t;if(!best||a>best.a)best={n:p.name,a}}});
-  $('hstat').textContent=ps.length?`${ps.length} player${ps.length>1?'s':''}${best?' · best avg '+best.a.toFixed(1)+' ('+best.n+')':''}`:'Players & their last 10 matches';
 }
 // Slide between screens: forward slides in from the right, back from the left
+let slideT=null;
 function slide(fn,back){
   const run=()=>{fn();scrollTo(0,0)};
   if(!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches)return run();
   const de=document.documentElement;de.classList.toggle('vt-back',!!back);
-  const t=document.startViewTransition(run);t.finished.finally(()=>de.classList.remove('vt-back'));
+  const t=document.startViewTransition(run);slideT=t;t.finished.finally(()=>{if(slideT===t){slideT=null;de.classList.remove('vt-back')}});
 }
+// a tap on the menu bar while the screens still slide: finish the slide and follow the tap
+document.addEventListener('click',e=>{const t=slideT;if(!t||e.target!==document.documentElement)return;t.skipTransition();
+  t.finished.finally(()=>requestAnimationFrame(()=>document.elementFromPoint(e.clientX,e.clientY)?.closest('#tabs button')?.click()))});
 function goSetup(k){slide(()=>{const f=st.form;if(k==='atc'||k==='tgt')f.mode=k;else{f.mode='x01';f.start=+k}st.view='menu';save();render()})}
 let sdelArm=false;
 function renderSettings(){
@@ -1356,6 +1366,7 @@ function render(){
   document.body.dataset.in=inp;botSync();
   document.querySelectorAll('#intog [data-in]').forEach(b=>{b.classList.toggle('on',b.dataset.in===inp);b.disabled=botOn});
   wakeSync();
+  [['tohome','home'],['tostats','stats'],['toset','settings']].forEach(([b,v])=>st.view===v?$(b).setAttribute('aria-current','page'):$(b).removeAttribute('aria-current'));
   if(st.view!=='play')$('celeb').classList.remove('show');
   if(st.view==='settings')return renderSettings();
   if(st.view==='home')return renderHome();
@@ -1457,8 +1468,11 @@ function start(d){
   $('askundo').onclick=undo;
   $('kco').onclick=()=>{if(canCo())commit(rem(cur()),null)};
   $('kundo').onclick=()=>{if(kp){kp='';err='';render()}else undo()}; // half-typed score: clear that first
-  $('tomenu').onclick=goHome;$('mback').onclick=goHome;$('sback').onclick=goHome;$('stback').onclick=goHome;
-  $('toset').onclick=()=>slide(()=>{sdelArm=false;st.view='settings';save();render()});
+  $('tomenu').onclick=goHome;$('mback').onclick=goHome;
+  // menu bar: slides towards the tab you tap; tapping the open one goes back to the top
+  const TABS=['home','stats','settings'],tab=(b,v)=>$(b).onclick=()=>{if(st.view===v)return scrollTo({top:0,behavior:'smooth'});
+    slide(()=>{sdelArm=false;delArm=null;st.view=v;save();render()},TABS.indexOf(v)<TABS.indexOf(st.view))};
+  tab('tohome','home');tab('tostats','stats');tab('toset','settings');
   $('slang').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;CFG.lang=b.dataset.l;setSave();renderSettings();dartsLang(CFG.lang)});
   $('sinp').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;CFG.inp=b.dataset.v;setSave();renderSettings()});
   $('settings').addEventListener('change',e=>{const t=e.target;if(t.id==='sask')CFG.ask=t.checked;else if(t.id==='sawake')CFG.awake=t.checked;else if(t.id==='ssnow'){CFG.snow=t.checked;window.dartsSnowWake&&window.dartsSnowWake()}setSave()});
@@ -1474,7 +1488,6 @@ function start(d){
       save();renderSaved();keepBtn(+i)}});
   $('saved').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b||!PL[b.dataset.add])return;const f=st.form,nm=PL[b.dataset.add].name;
     let i=f.bot?0:f.names.findIndex(x=>!x.trim());if(i>=0)f.names[i]=nm;else if(f.names.length<6){f.names.push(nm);i=f.names.length-1}else return;(f.keep=f.keep||[])[i]=true;save();renderMenu()});
-  $('tostats').onclick=()=>slide(()=>{st.view='stats';delArm=null;save();render()});
   $('slist').addEventListener('click',e=>{const v=e.target.closest('[data-all]');if(v){const id=v.dataset.all;if(!openAll.delete(id))openAll.add(id);return renderStats()}
     const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
     if(delArm===id){delArm=null;plForget(id);plDelete(id)}else delArm=id;renderStats()});
@@ -2547,7 +2560,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-29-1935';
+var APP_VERSION='2026-12-29-1950';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
