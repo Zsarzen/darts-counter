@@ -1949,6 +1949,9 @@ plConnect();
   // is this dart still in the board? (its place still looks different from the empty board)
   function there(d,f){if(!base||!d.pix||!d.pix.length)return false;var c=0;d.pix.forEach(function(i){var j=i*4;if(Math.abs(f[j]-base[j])+Math.abs(f[j+1]-base[j+1])+Math.abs(f[j+2]-base[j+2])>60)c++});return c>d.pix.length*.3}
   function anyIn(f){return darts.some(function(d){return there(d,f)})}
+  /* The same question without the empty-board picture: the place of the dart looks like it did just before the dart landed.
+     pre/post: the pictures from just before and just after it landed. */
+  function goneD(d,f){return !!(d.pre&&d.post&&d.pix&&d.pix.length)&&removed(d.pix,d.post,f,d.pre)}
   function isEmpty(f){return !!base&&!anyIn(f)&&chg(f,base)<.006&&!findDart(base,f,DW,DH,roi,ed)}
   function alignBase(f){if(!base||!hiBase||isEmpty(f))return;var m=nudge(base,f,hiBase);if(m){base=smallOf(hiBase,m);moveHi(hiBase,m)}}
   // small frame of full-resolution picture c, moved by m (small-frame px)
@@ -1958,7 +1961,7 @@ plConnect();
   // the phone moved by m: move everything we remember along with it, so darts in the board stay known
   function follow(m){ref=hiOk?smallOf(hiRef[0],m):moved(ref,m);if(base)base=hiBase?smallOf(hiBase,m):moved(base,m);if(hiOk)hiRef.forEach(function(c){moveHi(c,m)});if(hiBase)moveHi(hiBase,m);
     pts=pts.map(function(p){return [p[0]+m[0]/DK/can.width,p[1]+m[1]/DK/can.height]});solve();
-    darts.forEach(function(d){d.rx+=m[0]/DK;d.ry+=m[1]/DK;if(d.pix){var o=Math.round(m[1])*DW+Math.round(m[0]);d.pix=d.pix.map(function(i){return i+o}).filter(function(i){return i>=0&&i<DW*DH})}place(d)});recheck(true)}
+    darts.forEach(function(d){d.pre=d.post=null;d.rx+=m[0]/DK;d.ry+=m[1]/DK;if(d.pix){var o=Math.round(m[1])*DW+Math.round(m[0]);d.pix=d.pix.map(function(i){return i+o}).filter(function(i){return i>=0&&i<DW*DH})}place(d)});recheck(true)}
   function crops(list,x0,y0,bw,bh){return list.map(function(c){return c.getContext('2d',{willReadFrequently:true}).getImageData(x0,y0,bw,bh).data})}
   /* Sharpen a rough tip (r from findDart, small-frame px) at full resolution, averaging 3 frames. Returns canvas px or null. */
   function sharpTip(r){
@@ -2167,7 +2170,7 @@ plConnect();
       else{setRef(f);if(!darts.length&&!clearing&&(!odd||!base))setBase(f);return}}
     // board back to how it was before the first dart (or a 4th change after 3 darts): the darts were pulled out
     if(clearing)alignBase(f);
-    var out=!!darts.length&&isEmpty(f),mvd=false;
+    var out=!!darts.length&&(isEmpty(f)||darts.every(function(d){return goneD(d,f)})),mvd=false;
     // while darts are being pulled out: back to the empty board means done
     if(clearing&&isEmpty(f)){clearing=false;setRef(f);setBase(f);return}
     var r=out?{big:true}:findDart(ref,f,DW,DH,roi,ed);
@@ -2197,8 +2200,9 @@ plConnect();
       // the same dart as one already found, or only the place where it was before it settled: not a new dart.
       // But a new one may have landed at the same moment
       function other(){var q=darts.length<3?another(r,f):null;if(q)r=q;return q}
-      if(clearing){if(gone){setRef(f);return}clearing=false} // a real new dart: the next turn has started
-      else if(gone&&darts.length&&(!base||darts.some(function(d){return d.pix&&!there(d,f)})))r={big:true}; // pulling out has begun: the turn is over
+      if(!clearing&&!gone&&darts.some(function(d){return goneD(d,f)}))r={big:true};
+      else if(clearing){if(gone){setRef(f);return}clearing=false} // a real new dart: the next turn has started
+      else if(gone&&darts.length&&(!base||darts.some(function(d){return d.pix&&(!there(d,f)||goneD(d,f))})))r={big:true}; // pulling out has begun: the turn is over
       else if(gone){if(!other()){setRef(f);return}}
       else if(darts.some(function(o){return o.pix&&overlap(r.pix,o.pix)>.5})){if(!other()){setRef(f);return}}
       // the board had something in it before and is empty now: a dart we never counted was pulled out
@@ -2208,10 +2212,14 @@ plConnect();
     if(r.big){setRef(f);var had=darts.length;darts=[];if(had)clearing=true;if(live&&window.dartsGame)window.dartsGame.endTurn();if(had)send({t:'out'}); // darts pulled out: the turn is over
       recheck();if(had&&!/moved|elmozdult/.test($('chint').textContent))dHint('Darts taken out. Throw again.');return}
     // two darts can land before the picture is still: look for another one away from the first
+    /* First dart of a turn: the picture from just before it is the newest one of the empty board, so keep that one. The old one
+       goes out of date when the phone or the light changes a little, and then the pull-out isn't noticed any more. */
+    if(!darts.length&&ref&&hiOk&&(!base||chg(ref,base)>=.003)&&boardOdd(ref,DW,DH,DK)<=16){base=ref;if(!hiBase||hiBase.width!==hiRef[0].width||hiBase.height!==hiRef[0].height)hiBase=hiCan();hiBase.getContext('2d').drawImage(hiRef[(hiK+2)%3],0,0)}
+    var pre=ref;
     function full(q){return {r:q,sh:sharpTip(q),snap:snapShot()}}
     var found=[full(r)],r2=darts.length<2?another(r,f,found[0].sh):null;if(r2)found.push(full(r2));
     setRef(f);
-    found.forEach(function(q){addDart(q.r,q.sh,q.snap,mvd||found.length>1,found.length>1)});
+    found.forEach(function(q){addDart(q.r,q.sh,q.snap,mvd||found.length>1,found.length>1);var d=darts[darts.length-1];d.pre=pre;d.post=f});
     liveBar();
   }
   function ed(x,y){return expDir(x/DK,y/DK)}
@@ -2747,7 +2755,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-30-1025';
+var APP_VERSION='2026-12-30-1230';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
