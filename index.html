@@ -1952,6 +1952,30 @@ plConnect();
   /* The same question without the empty-board picture: the place of the dart looks like it did just before the dart landed.
      pre/post: the pictures from just before and just after it landed. */
   function goneD(d,f){return !!(d.pre&&d.post&&d.pix&&d.pix.length)&&removed(d.pix,d.post,f,d.pre)}
+  /* The next player's first dart can land before the camera has seen the empty board. While the old darts are being pulled out
+     (gonna: the darts of the finished turn), look whether they are all gone but something else is there: that is a new dart. */
+  var gonna=[],baseP=null,baseO=null; // baseP, baseO: the empty board of the last turn and of the one before
+  function turnOver(){gonna=darts;baseO=baseP;baseP=base}
+  // does the place of an old dart still look the way it did with that dart in it?
+  function stillIn(d,f){return d.pix&&d.pix.length?d.pre&&d.post?removed(d.pix,d.pre,f,d.post):there(d,f):true}
+  // the same colour as the empty board there, give or take one small pixel (wires shimmer when the phone creeps)
+  function like(f,j,b){for(var y=-1;y<=1;y++)for(var x=-1;x<=1;x++){var q=j+(y*DW+x)*4;if(q>=0&&q<b.length&&Math.abs(f[j]-b[q])+Math.abs(f[j+1]-b[q+1])+Math.abs(f[j+2]-b[q+2])<=60)return true}return false}
+  var seenE=null;
+  function early(f){var was=seenE;seenE=null;if(!base||!hiBase||!gonna.length||!gonna.every(function(d){return !stillIn(d,f)}))return false;
+    var b=relight(base,f),q=findDart(b,f,DW,DH,roi,ed);if(!q||q.big||!q.pix)return false;
+    // as big as a dart, and not one of the old ones (perhaps moved a little while the others were pulled out)
+    var big=Math.max.apply(null,gonna.map(function(d){return d.pix.length}));if(q.pix.length<150||q.pix.length>Math.max(900,big*1.5))return false;
+    if(gonna.some(function(d){if(overlap(q.pix,d.pix)>.5)return !goneD(d,f);if(!d.post)return false;var s=0;q.pix.forEach(function(i){var j=i*4;s+=Math.abs(f[j]-d.post[j])+Math.abs(f[j+1]-d.post[j+1])+Math.abs(f[j+2]-d.post[j+2])});return s/q.pix.length<40}))return false;
+    // the empty-board picture can have a dart in it that was never counted: when the spot looks like the older empty board, nothing is there
+    if(baseO){var o=relight(baseO,f),sm=0;q.pix.forEach(function(i){if(like(f,i*4,o))sm++});if(sm>q.pix.length*.7)return false}
+    // nothing else may differ from the empty board (a hand, the phone moved)
+    var k=new Uint8Array(DW*DH),c=0,t=0,i;q.pix.forEach(function(p){for(var y=-6;y<=6;y+=2)for(var x=-6;x<=6;x+=2){var j=p+y*DW+x;if(j>=0&&j<DW*DH)k[j]=1}});
+    for(i=0;i<DW*DH;i++){if(!roi[i])continue;t++;if(!k[i]&&!like(f,i*4,b))c++}
+    if(c/t>=.01)return false;
+    // and it has to stay where it is: a hand doesn't
+    var n=Date.now();if(!was||Math.hypot(was.x-q.x,was.y-q.y)>2){seenE={x:q.x,y:q.y,t:n};return false}
+    if(n-was.t<550){seenE=was;return false}
+    base=b;return true}
   function isEmpty(f){return !!base&&!anyIn(f)&&chg(f,base)<.006&&!findDart(base,f,DW,DH,roi,ed)}
   function alignBase(f){if(!base||!hiBase||isEmpty(f))return;var m=nudge(base,f,hiBase);if(m){base=smallOf(hiBase,m);moveHi(hiBase,m)}}
   // small frame of full-resolution picture c, moved by m (small-frame px)
@@ -2078,7 +2102,7 @@ plConnect();
      the board isn't empty yet, so a dart disappearing is expected. base: the empty board. */
   var clearing=false,camTid=null;
   function turnSync(id){if(id===camTid)return;var first=camTid===null;camTid=id;if(first||!darts.length)return;
-    darts=[];clearing=true;checked=false;dHint('Turn over. Pull the darts out.');liveBar()}
+    turnOver();darts=[];clearing=true;checked=false;dHint('Turn over. Pull the darts out.');liveBar()}
   function overlap(a,b){var mk=new Uint8Array(DW*DH),c=0,i;for(i=0;i<b.length;i++)mk[b[i]]=1;for(i=0;i<a.length;i++)if(mk[a[i]])c++;return c/a.length}
   // did the change at these pixels take a dart away? (now looks like the empty board, the frame before did not)
   function removed(pix,rf,now,bs){var dr=0,dn=0;for(var i=0;i<pix.length;i++){var j=pix[i]*4;
@@ -2170,9 +2194,12 @@ plConnect();
       else{setRef(f);if(!darts.length&&!clearing&&(!odd||!base))setBase(f);return}}
     // board back to how it was before the first dart (or a 4th change after 3 darts): the darts were pulled out
     if(clearing)alignBase(f);
-    var out=!!darts.length&&(isEmpty(f)||darts.every(function(d){return goneD(d,f)})),mvd=false;
+    var out=!!darts.length&&(isEmpty(f)||darts.every(function(d){return goneD(d,f)})),mvd=false,tight=false; // tight: right on top of another dart, so the AI has to say if it's a new one
     // while darts are being pulled out: back to the empty board means done
     if(clearing&&isEmpty(f)){clearing=false;setRef(f);setBase(f);return}
+    // (when the last picture has none of the old darts and something new has come since, the normal way below finds it)
+    var nw=clearing&&!gonna.some(function(d){return stillIn(d,ref)})?findDart(ref,f,DW,DH,roi,ed):null;
+    if(clearing&&!(nw&&!nw.big)){if(early(f)){clearing=false;refFromBase()}else if(seenE){checked=false;return}}
     var r=out?{big:true}:findDart(ref,f,DW,DH,roi,ed);
     if(r&&!out){var m=nudge(ref,f);if(m){ // not the darts: the phone moved a little
       follow(m);mvd=true;
@@ -2186,7 +2213,7 @@ plConnect();
       return}
     if(r.big&&!out){
       // all three darts are thrown, so the turn is over anyway: switch as soon as someone walks up to pull them out
-      if(darts.length>=3){darts=[];clearing=true;blockT=Date.now();if(live&&window.dartsGame)window.dartsGame.endTurn();send({t:'out'});dHint('Turn over. Pull the darts out.');liveBar();return}
+      if(darts.length>=3){turnOver();darts=[];clearing=true;blockT=Date.now();if(live&&window.dartsGame)window.dartsGame.endTurn();send({t:'out'});dHint('Turn over. Pull the darts out.');liveBar();return}
       if(blocked())return;
       // the whole board is in view, but it looks different: a big bump, or other light. The empty board has to be learned again.
       blockT=0;if(base&&recheck.mv<3){base=relight(base,f);hiBase=null;if(chg(f,base)<.03){setRef(f);return}}
@@ -2204,12 +2231,12 @@ plConnect();
       else if(clearing){if(gone){setRef(f);return}clearing=false} // a real new dart: the next turn has started
       else if(gone&&darts.length&&(!base||darts.some(function(d){return d.pix&&(!there(d,f)||goneD(d,f))})))r={big:true}; // pulling out has begun: the turn is over
       else if(gone){if(!other()){setRef(f);return}}
-      else if(darts.some(function(o){return o.pix&&overlap(r.pix,o.pix)>.5})){if(!other()){setRef(f);return}}
+      else if(darts.some(function(o){return o.pix&&overlap(r.pix,o.pix)>.5})){if(!other()){if(darts.length<3&&r.pix.length>=100&&ai.ses&&aiOn())tight=true;else{setRef(f);return}}}
       // the board had something in it before and is empty now: a dart we never counted was pulled out
       else if(!darts.length){var o0=boardOdd(ref,DW,DH,DK);if(o0>16&&boardOdd(f,DW,DH,DK)<Math.min(14,o0*.5)){setRef(f);setBase(f);return}}
     }
     if(!r.big&&darts.length>=3)r={big:true};
-    if(r.big){setRef(f);var had=darts.length;darts=[];if(had)clearing=true;if(live&&window.dartsGame)window.dartsGame.endTurn();if(had)send({t:'out'}); // darts pulled out: the turn is over
+    if(r.big){setRef(f);var had=darts.length;if(had)turnOver();darts=[];if(had)clearing=true;if(live&&window.dartsGame)window.dartsGame.endTurn();if(had)send({t:'out'}); // darts pulled out: the turn is over
       recheck();if(had&&!/moved|elmozdult/.test($('chint').textContent))dHint('Darts taken out. Throw again.');return}
     // two darts can land before the picture is still: look for another one away from the first
     /* First dart of a turn: the picture from just before it is the newest one of the empty board, so keep that one. The old one
@@ -2217,9 +2244,9 @@ plConnect();
     if(!darts.length&&ref&&hiOk&&(!base||chg(ref,base)>=.003)&&boardOdd(ref,DW,DH,DK)<=16){base=ref;if(!hiBase||hiBase.width!==hiRef[0].width||hiBase.height!==hiRef[0].height)hiBase=hiCan();hiBase.getContext('2d').drawImage(hiRef[(hiK+2)%3],0,0)}
     var pre=ref;
     function full(q){return {r:q,sh:sharpTip(q),snap:snapShot()}}
-    var found=[full(r)],r2=darts.length<2?another(r,f,found[0].sh):null;if(r2)found.push(full(r2));
+    var found=[full(r)],r2=darts.length<2&&!tight?another(r,f,found[0].sh):null;if(r2)found.push(full(r2));
     setRef(f);
-    found.forEach(function(q){addDart(q.r,q.sh,q.snap,mvd||found.length>1,found.length>1);var d=darts[darts.length-1];d.pre=pre;d.post=f});
+    found.forEach(function(q){addDart(q.r,q.sh,q.snap,mvd||found.length>1,found.length>1,tight);var d=darts[darts.length-1];if(d&&!d.pre){d.pre=pre;d.post=f}});
     liveBar();
   }
   function ed(x,y){return expDir(x/DK,y/DK)}
@@ -2232,15 +2259,20 @@ plConnect();
     var q=findDart(ref,f,DW,DH,R2,ed);
     if(!q||q.big||q.free||!q.pix||q.pix.length<Math.max(150,r.pix.length*.5)||(base&&removed(q.pix,ref,f,base))||darts.some(function(o){return o.pix&&overlap(q.pix,o.pix)>.3}))return null;
     return q}
-  function addDart(r,sh,snap,odd,two){
+  function addDart(r,sh,snap,odd,two,tight){
     var d={rx:sh?sh.x:r.x/DK,ry:sh?sh.y:r.y/DK,ax:r.ax,ay:r.ay,pix:r.pix};place(d);darts.push(d);
     // two darts in one picture: the AI can't tell which one is meant, so the camera decides (and says it's unsure)
-    if(!ai.ses||!snap||two||!aiOn()){tell(d,r,sh,snap,odd,null);return}
+    if(!ai.ses||!snap||two||!aiOn()){if(tight){darts.pop();return}tell(d,r,sh,snap,odd,null);return}
     d.cam=d.l;var over=false,end=function(a){if(over)return;over=true;ai.busy=false;if(darts.indexOf(d)<0)return;
+      if(tight&&!(a&&a.there>=.9&&a.p>=.4&&darts.every(function(o){return o===d||Math.hypot(o.rx-a.x,o.ry-a.y)>=8}))){darts.splice(darts.indexOf(d),1);dHint();liveBar();return} // the same dart, it only moved a little
+      if(a&&a.there<.05&&/^Miss/.test(d.cam)&&!closeBy(d)){darts.splice(darts.indexOf(d),1);dHint();return} // no dart at all: a cable, a dart being pulled out or still flying
       if(a){d.ai={p:+a.p.toFixed(3),there:+a.there.toFixed(3)};d.rx=a.x;d.ry=a.y;place(d)}tell(d,r,sh,snap,odd,a);liveBar()};
     ai.busy=true;setTimeout(function(){end(null)},900);
     try{aiTip(snap,r.x/DK,r.y/DK,sh?sh.x:null,sh?sh.y:null,r.ax,r.ay).then(end,function(e){console.warn('Dart AI',e);if(++ai.bad>2)ai.ses=null;end(null)})}catch(e){ai.bad++;end(null)}
   }
+  // is there another dart right next to this one? Then it can be half hidden, and the AI may not see it
+  function closeBy(d){var k=new Uint8Array(DW*DH);d.pix.forEach(function(p){for(var y=-16;y<=16;y+=4)for(var x=-16;x<=16;x+=4){var j=p+y*DW+x;if(j>=0&&j<DW*DH)k[j]=1}});
+    return darts.some(function(o){return o!==d&&o.pix&&!(prev&&goneD(o,prev))&&o.pix.some(function(p){return k[p]})})}
   // pass a new dart on to the match (or to the other phone) and keep its photos
   function tell(d,r,sh,snap,odd,a){dHint();
     var bb=ap(Hi,d.x,d.y),sm=toGame(bb[0],bb[1]),un=odd||(a?a.p<.75||a.there<.5:unsure(d,r,sh))?1:0;d.gs=[sm[0],sm[1]];if(live&&window.dartsGame)gameDart(sm.concat(un),bb);send({t:'dart',s:sm[0],m:sm[1],u:un,x:+bb[0].toFixed(1),y:+bb[1].toFixed(1)});
@@ -2755,7 +2787,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-30-1230';
+var APP_VERSION='2026-12-30-1415';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
