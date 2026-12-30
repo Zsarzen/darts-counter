@@ -2147,7 +2147,7 @@ plConnect();
   function aiFile(n){var u=new URL('ai/'+n,document.baseURI).href,get=function(){return fetch(u).then(function(r){if(!r.ok)throw Error(n+' '+r.status);return r})};
     var C=null;try{C=window.caches}catch(e){}if(!C)return get().then(function(r){return r.arrayBuffer()});
     // kept on the phone, so the 18 MB is only loaded once
-    return C.open('darts-ai-1').then(function(c){return c.match(u).then(function(h){return h||get().then(function(r){return c.put(u,r.clone()).catch(function(){}).then(function(){return r})})})}).catch(get).then(function(r){return r.arrayBuffer()})}
+    C.delete('darts-ai-1').catch(function(){});return C.open('darts-ai-2').then(function(c){return c.match(u).then(function(h){return h||get().then(function(r){return c.put(u,r.clone()).catch(function(){}).then(function(){return r})})})}).catch(get).then(function(r){return r.arrayBuffer()})}
   function aiLoad(){if(ai.ses||ai.loading||ai.bad>2||!aiOn()||!window.WebAssembly)return;
     ai.loading=Promise.all([aiFile('ort.wasm'),aiFile('model.onnx'),import(new URL('ai/ort.js',document.baseURI).href)]).then(function(v){
       var o=v[2];o.env.wasm.numThreads=1;o.env.wasm.wasmBinary=v[0];return o.InferenceSession.create(new Uint8Array(v[1]),{executionProviders:['wasm']}).then(function(q){
@@ -2787,7 +2787,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-30-1415';
+var APP_VERSION='2026-12-30-1700';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
