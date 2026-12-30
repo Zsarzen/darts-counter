@@ -2109,7 +2109,7 @@ plConnect();
       while(q.length){var c=q.pop();n++;var cx=c%W,cy=(c/W)|0;for(var dy=-GAP;dy<=GAP;dy++)for(var dx=-GAP;dx<=GAP;dx++){var nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=W)continue;var t=ny*W+nx;if(!seen[t]&&idx[t]>=0&&bad[idx[t]]){seen[t]=1;q.push(t)}}}
       if(n>best)best=n}
     return best}
-  var needEmpty=false,waiting=false,remWait=false;
+  var needEmpty=false,waiting=false,remWait=false,remAi=0,aiSent=-1; // remAi: the camera phone's AI, 2 on, 1 loading, 0 off
   function setWait(on){if(on===waiting)return;waiting=on;dHint();liveBar();send({t:'empty',wait:on?1:0})}
   function startAnyway(){needEmpty=false;setWait(false);checked=false}
   /* Dart AI: a small network trained on our own darts. It looks at the photo before and after the throw and says how likely
@@ -2505,10 +2505,10 @@ plConnect();
     loadPJ(function(ok){if(!ok){sheet('host','Could not load the link helper. Check the internet connection.');return}if(!remote)return;
       if(rPeer)rPeer.destroy();rPeer=new Peer(PFX+rCode,popts);
       rPeer.on('open',function(){if(shown())sheet('host')});
-      rPeer.on('connection',function(c){if(rConn)rConn.close();rConn=c;sbTid=null;
+      rPeer.on('connection',function(c){if(rConn)rConn.close();rConn=c;sbTid=null;remAi=0;
         c.on('open',function(){liveBar();if(shown()){sheet('host','<b>Camera phone linked!</b>');setTimeout(function(){lk.hidden=true},1200)}});
-        c.on('data',function(d){if(!d||!window.dartsGame)return;if(d.t==='dart')gameDart([d.s,d.m,d.u?1:0],d.x!=null?[d.x,d.y]:null);else if(d.t==='empty')remWait=!!d.wait;else if(d.t==='out')window.dartsGame.endTurn();liveBar()});
-        c.on('close',function(){if(rConn===c){rConn=null;remWait=false}liveBar()})});
+        c.on('data',function(d){if(!d||!window.dartsGame)return;if(d.t==='dart')gameDart([d.s,d.m,d.u?1:0],d.x!=null?[d.x,d.y]:null);else if(d.t==='empty')remWait=!!d.wait;else if(d.t==='ai')remAi=d.s;else if(d.t==='out')window.dartsGame.endTurn();liveBar()});
+        c.on('close',function(){if(rConn===c){rConn=null;remWait=false;remAi=0}liveBar()})});
       rPeer.on('disconnected',function(){if(remote)try{rPeer.reconnect()}catch(e){}});
       rPeer.on('error',function(e){if(e.type==='unavailable-id'){hostStart();return}if(shown())sheet('host','Connection problem ('+e.type+'). Trying again…');setTimeout(function(){if(remote&&rPeer&&rPeer.disconnected)try{rPeer.reconnect()}catch(x){}},3000)})})}
   window.dartsRemote=function(){return remote};
@@ -2525,8 +2525,10 @@ plConnect();
       cPeer.on('disconnected',function(){if(linked)try{cPeer.reconnect()}catch(e){}});
       cPeer.on('error',function(e){if(!linked)return;if(e.type==='peer-unavailable')hint('Can\'t find the scoreboard with code <b>'+cCode+'</b>. Check the code, and keep the scoreboard phone on its match. Trying again…');setTimeout(joinC,3000)})})}
   function joinC(){if(!linked||!cPeer||cPeer.disconnected||(cConn&&cConn.open))return;var c=cPeer.connect(PFX+cCode,{reliable:true});cConn=c;
-    c.on('open',function(){dHint();send({t:'empty',wait:waiting?1:0})});c.on('data',function(m){if(m&&m.t==='fix'&&m.to)fixed(m.i,m.was,{by:'scoreboard',to:m.to});else if(m&&m.t==='turn')turnSync(m.id);else if(m&&m.t==='go')startAnyway()});c.on('close',function(){if(cConn===c)cConn=null;if(linked){dHint();setTimeout(joinC,2000)}})}
+    c.on('open',function(){dHint();aiSent=-1;send({t:'empty',wait:waiting?1:0})});c.on('data',function(m){if(m&&m.t==='fix'&&m.to)fixed(m.i,m.was,{by:'scoreboard',to:m.to});else if(m&&m.t==='turn')turnSync(m.id);else if(m&&m.t==='go')startAnyway()});c.on('close',function(){if(cConn===c)cConn=null;if(linked){dHint();setTimeout(joinC,2000)}})}
   function camUnlink(){linked=false;if(cPeer)cPeer.destroy();cPeer=cConn=null;$('clink').classList.remove('on');$('clink').textContent='Link phone';if(wl)try{wl.release()}catch(e){}dHint()}
+  // tell the scoreboard phone whether the AI is on, loading or off
+  setInterval(function(){if(!cConn||!cConn.open)return;var s=!aiOn()?0:ai.ses?2:ai.loading?1:0;if(s!==aiSent){aiSent=s;send({t:'ai',s:s})}},400);
   $('clink').onclick=function(){sheet('join')};
   // The turn's darts at the top of the score column: tap one to fix it with a number picker
   var lb=document.createElement('div');lb.id='livebar';lb.hidden=true;
@@ -2535,7 +2537,7 @@ plConnect();
   var fixI=-1,fixM=1;
   function liveBar(){var on=live||remote;lb.hidden=!on;if(!on||!window.dartsGame){document.body.classList.remove('lbd');return}var t=window.dartsGame.turn()||[];
     document.body.classList.toggle('lbd',document.body.dataset.v==='play'&&!((remote?remWait:waiting)&&t.length));
-    lb.innerHTML='<span>'+(remote?(rConn&&rConn.open?'Camera ✓':'Code '+rCode):ai.ses&&aiOn()?'AI ✓':ai.loading?'AI…':'Camera')+'</span>'+((remote?remWait:waiting)?'<span class="lbw">Take all darts out first</span><button type="button" data-emp="1">It\'s empty</button>':document.body.dataset.v==='bull'?'<span style="flex:1">Throw at the bull</span>':[0,1,2].map(function(i){var d=t[i];return '<button type="button"'+(d&&d[2]?' class="uns" title="Not sure: check this dart"':'')+' data-fx="'+i+'"'+(i>t.length||window.dartsGame.bot()?' disabled':'')+'>'+(d?(d[1]===0?'Miss':d[1]===3?'T'+d[0]:d[1]===2?(d[0]===25?'Bull':'D'+d[0]):d[0]):'–')+'</button>'}).join(''))+'<button type="button" class="lbcal" data-cal="1" aria-label="Line up the board" title="Line up the board"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg></button>'.replace('class="lbcal"',remote?'class="lbcal" hidden':'class="lbcal"')}
+    lb.innerHTML='<span>'+(remote?(rConn&&rConn.open?(remAi===2?'AI ✓':remAi===1?'AI…':'Camera ✓'):'Code '+rCode):ai.ses&&aiOn()?'AI ✓':ai.loading?'AI…':'Camera')+'</span>'+((remote?remWait:waiting)?'<span class="lbw">Take all darts out first</span><button type="button" data-emp="1">It\'s empty</button>':document.body.dataset.v==='bull'?'<span style="flex:1">Throw at the bull</span>':[0,1,2].map(function(i){var d=t[i];return '<button type="button"'+(d&&d[2]?' class="uns" title="Not sure: check this dart"':'')+' data-fx="'+i+'"'+(i>t.length||window.dartsGame.bot()?' disabled':'')+'>'+(d?(d[1]===0?'Miss':d[1]===3?'T'+d[0]:d[1]===2?(d[0]===25?'Bull':'D'+d[0]):d[0]):'–')+'</button>'}).join(''))+'<button type="button" class="lbcal" data-cal="1" aria-label="Line up the board" title="Line up the board"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg></button>'.replace('class="lbcal"',remote?'class="lbcal" hidden':'class="lbcal"')}
   setInterval(function(){if(live||remote)liveBar()},700);
   /* Keep the camera in step with the scoreboard: when a turn is finished there (a dart typed or tapped in,
      End turn, a checkout, Undo), the camera forgets the darts it saw and waits for them to be pulled out. */
@@ -2745,7 +2747,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-30-1015';
+var APP_VERSION='2026-12-30-1025';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
