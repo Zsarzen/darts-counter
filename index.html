@@ -632,6 +632,7 @@ html[lang=hu] #twob .who b{font-size:20px}
 /* Settings */
 body:not([data-v=settings]) #settings{display:none}
 body[data-v=settings] #game,body[data-v=settings] #logband,body[data-v=settings] #menub,body[data-v=settings] #menu,body[data-v=settings] #stats{display:none}
+.slic{margin:4px 0 0;color:#a6a6a6;font-size:14px}.slic summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center}.slic pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,Menlo,monospace;max-height:50vh;overflow:auto;-webkit-user-select:text;user-select:text}
 #settings{background:#000;color:var(--cream);min-height:100vh;min-height:100dvh;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(24px + var(--tabs))}
 #settings .wrap{max-width:560px;display:grid;gap:10px}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-radius:16px;background:#101010;border:1px solid #262626;cursor:pointer}
@@ -804,12 +805,14 @@ document.getElementById('gateForm').addEventListener('submit',async function(e){
   <div class="srow"><div><b>Start with</b><small>How you enter scores when a match begins</small></div><div class="sseg" id="sinp"><button type="button" data-v="kp">Keypad</button><button type="button" data-v="board">Board</button></div></div>
   <label class="srow"><div><b>Ask darts at a double</b><small>After a typed checkout turn. Turn off for quicker play; checkouts then count as 1 dart.</small></div><input type="checkbox" class="sw" id="sask"></label>
   <label class="srow"><div><b>Keep screen on</b><small>Stops the phone from locking during a match</small></div><input type="checkbox" class="sw" id="sawake"></label>
+  <label class="srow"><div><b>Dart AI</b><small>Helps the camera find the point of the dart</small></div><input type="checkbox" class="sw" id="sai"></label>
   <h2 class="hlab">Look</h2>
   <div class="srow"><div><b>Language</b></div><div class="sseg" id="slang"><button type="button" data-l="en" lang="en">English</button><button type="button" data-l="hu" lang="hu">Magyar</button></div></div>
   <label class="srow"><div><b>Falling snow</b><small>On the home screen</small></div><input type="checkbox" class="sw" id="ssnow"></label>
   <h2 class="hlab">Data</h2>
   <div class="srow"><div><b>Saved players</b><small id="scount"></small></div><button type="button" id="sdel" class="sdel">Delete all</button></div>
   <p class="sver" id="sver"></p>
+  <details class="slic" id="slic"><summary>Licences</summary><pre></pre></details>
 </div></section>
 
 <section id="menu" class="band"><div class="wrap">
@@ -899,6 +902,7 @@ var HU={
 'Guide':'Útmutató','How everything works':'Így működik minden','Two phones':'Két telefon','Use a second phone as the camera':'A másik telefon legyen a kamera','Start a match':'Meccs indítása','Enter your scores':'Pontszámok beírása','Let the camera count':'Számoljon a kamera','Fix a wrong dart':'Rossz nyíl javítása','Play with two phones':'Játék két telefonnal','One phone films the board, the other one keeps the score. Open this app on both.':'Az egyik telefon a táblát filmezi, a másik a pontokat számolja. Nyisd meg az appot mindkettőn.','What is this phone?':'Mi legyen ez a telefon?','Films the board':'A táblát filmezi','Scoreboard':'Eredményjelző','Shows the score':'Az állást mutatja','Choose a game':'Játék választása','Stop linking':'Összekötés leállítása',
 // settings
 'Match':'Meccs','Start with':'Kezdés ezzel','How you enter scores when a match begins':'Így írod be a pontokat a meccs elején','Keypad':'Számok','Board':'Tábla','Ask darts at a double':'Kérdezze a duplára dobott nyilakat','After a typed checkout turn. Turn off for quicker play; checkouts then count as 1 dart.':'Beírt kiszálló után. Kikapcsolva gyorsabb a játék, ilyenkor a kiszálló 1 nyílnak számít.','Keep screen on':'Képernyő ébren tartása','Stops the phone from locking during a match':'Meccs közben nem zár le a telefon','Look':'Megjelenés','Language':'Nyelv','Falling snow':'Hóesés','On the home screen':'A főmenüben','Data':'Adatok','Saved players':'Mentett játékosok','Delete all':'Összes törlése','Tap again':'Koppints újra','None yet':'Még nincs',
+'Dart AI':'Nyíl MI','AI ready.':'Az MI kész.','AI ✓':'MI ✓','AI…':'MI…','Helps the camera find the point of the dart':'Segít a kamerának megtalálni a nyíl hegyét','Licences':'Licencek',
 // match setup
 'New match':'Új meccs','Players':'Játékosok','Saved:':'Mentve:','Add player':'Játékos hozzáadása','Play against a bot':'Játék bot ellen','Easier bot':'Könnyebb bot','Harder bot':'Nehezebb bot','Remove the bot':'Bot eltávolítása','Remove':'Eltávolítás','Beginner bot':'Kezdő bot','Easy bot':'Könnyű bot','Medium bot':'Közepes bot','Hard bot':'Nehéz bot','Pro bot':'Profi bot','Save':'Mentés','Saved':'Mentve','Stats will be saved for this player':'Ennek a játékosnak mentjük a statisztikáját','Tap to save this player and their stats':'Koppints a játékos és a statisztikája mentéséhez',
 'Game':'Játék','Targets':'Célpontok','Starting score':'Kezdő pontszám','Match length':'Meccs hossza','First to sets':'Nyert szettek','First to legs':'Nyert legek','First to sets: less':'Kevesebb nyert szett','First to sets: more':'Több nyert szett','First to legs: less':'Kevesebb nyert leg','First to legs: more':'Több nyert leg','Rounds per leg':'Körök legenként','Rounds per leg: less':'Kevesebb kör','Rounds per leg: more':'Több kör',
@@ -973,7 +977,7 @@ const defForm=()=>({bot:0,rounds:10,keep:[],names:['',''],mode:'x01',ring:0,star
 let st, kp='', err='';
 let m=null; // current match, kept in st.m
 // App settings (this device)
-const SKEY='darts-settings-v1',SDEF={snow:true,inp:'kp',ask:true,awake:true};
+const SKEY='darts-settings-v1',SDEF={snow:true,inp:'kp',ask:true,awake:true,ai:true};
 let CFG;try{CFG={...SDEF,...JSON.parse(localStorage.getItem(SKEY)||'{}')}}catch(e){CFG={...SDEF}}
 window.dartsSettings=CFG;
 function setSave(){try{localStorage.setItem(SKEY,JSON.stringify(CFG))}catch(e){}}
@@ -1381,7 +1385,7 @@ let sdelArm=false;
 function renderSettings(){
   document.querySelectorAll('#sinp [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===CFG.inp));
   document.querySelectorAll('#slang [data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===(CFG.lang||'en')));
-  $('sask').checked=CFG.ask;$('sawake').checked=CFG.awake;$('ssnow').checked=CFG.snow;
+  $('sask').checked=CFG.ask;$('sawake').checked=CFG.awake;$('ssnow').checked=CFG.snow;$('sai').checked=CFG.ai;
   const k=Object.keys(PL).length;$('scount').textContent=k?k+' player'+(k>1?'s':'')+' with their stats':'None yet';
   $('sdel').disabled=!k;$('sdel').classList.toggle('sure',sdelArm);$('sdel').textContent=sdelArm?'Tap again':'Delete all';
   $('sver').textContent='Version '+(window.APP_VERSION||'');
@@ -1552,7 +1556,8 @@ function start(d){
   tab('tohome','home');tab('tostats','stats');tab('toset','settings');
   $('slang').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;CFG.lang=b.dataset.l;setSave();renderSettings();dartsLang(CFG.lang)});
   $('sinp').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;CFG.inp=b.dataset.v;setSave();renderSettings()});
-  $('settings').addEventListener('change',e=>{const t=e.target;if(t.id==='sask')CFG.ask=t.checked;else if(t.id==='sawake')CFG.awake=t.checked;else if(t.id==='ssnow'){CFG.snow=t.checked;window.dartsSnowWake&&window.dartsSnowWake()}setSave()});
+  $('slic').addEventListener('toggle',e=>{const p=e.target.querySelector('pre');if(e.target.open&&!p.textContent)Promise.all(['ai/LICENSES.txt','peerjs.LICENSE.txt'].map(u=>fetch(u).then(r=>r.ok?r.text():''))).then(t=>{p.textContent=t.join('\n\n')}).catch(()=>{})});
+  $('settings').addEventListener('change',e=>{const t=e.target;if(t.id==='sask')CFG.ask=t.checked;else if(t.id==='sawake')CFG.awake=t.checked;else if(t.id==='sai')CFG.ai=t.checked;else if(t.id==='ssnow'){CFG.snow=t.checked;window.dartsSnowWake&&window.dartsSnowWake()}setSave()});
   $('sdel').onclick=()=>{if(!sdelArm){sdelArm=true;renderSettings();setTimeout(()=>{if(sdelArm){sdelArm=false;st.view==='settings'&&renderSettings()}},4000);return}
     sdelArm=false;Object.keys(PL).forEach(id=>{plForget(id);plDelete(id)});renderSettings()};
   $('home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)goSetup(b.dataset.go)});
@@ -2034,7 +2039,7 @@ plConnect();
   function watchStart(){
     DK=504/Math.max(can.width,can.height);DW=Math.round(can.width*DK);DH=Math.round(can.height*DK);pc.width=DW;pc.height=DH;
     makeRoi();
-    ref=prev=null;hiOk=false;still=0;checked=false;darts=[];clearing=false;base=null;hiBase=null;needEmpty=true;goodQ=0;poor=null;blockT=0;waiting=false;clearInterval(wt);wt=setInterval(watch,200);dHint();
+    ref=prev=null;hiOk=false;still=0;checked=false;darts=[];clearing=false;base=null;hiBase=null;needEmpty=true;goodQ=0;poor=null;blockT=0;waiting=false;ai.busy=false;aiLoad();clearInterval(wt);wt=setInterval(watch,200);dHint();
   }
   function makeRoi(){roi=new Uint8Array(DW*DH);for(var y=0;y<DH;y++)for(var x=0;x<DW;x++){var b=ap(Hi,(x+.5)/DK,(y+.5)/DK);if(Math.hypot(b[0],b[1])<240)roi[y*DW+x]=1}}
   // If the phone or its stand got bumped, find the board again by itself
@@ -2107,13 +2112,45 @@ plConnect();
   var needEmpty=false,waiting=false,remWait=false;
   function setWait(on){if(on===waiting)return;waiting=on;dHint();liveBar();send({t:'empty',wait:on?1:0})}
   function startAnyway(){needEmpty=false;setWait(false);checked=false}
+  /* Dart AI: a small network trained on our own darts. It looks at the photo before and after the throw and says how likely
+     each spot is to be the tip. That is combined with what the camera code itself saw, per scoring field. Files are in ai/;
+     while they load, or if they can't, the camera scores on its own as before. */
+  var ai={ses:null,ort:null,loading:null,busy:false,bad:0};
+  function aiOn(){try{return JSON.parse(localStorage.getItem('darts-settings-v1')||'{}').ai!==false}catch(e){return true}}
+  function aiFile(n){var u=new URL('ai/'+n,document.baseURI).href,get=function(){return fetch(u).then(function(r){if(!r.ok)throw Error(n+' '+r.status);return r})};
+    var C=null;try{C=window.caches}catch(e){}if(!C)return get().then(function(r){return r.arrayBuffer()});
+    // kept on the phone, so the 18 MB is only loaded once
+    return C.open('darts-ai-1').then(function(c){return c.match(u).then(function(h){return h||get().then(function(r){return c.put(u,r.clone()).catch(function(){}).then(function(){return r})})})}).catch(get).then(function(r){return r.arrayBuffer()})}
+  function aiLoad(){if(ai.ses||ai.loading||ai.bad>2||!aiOn()||!window.WebAssembly)return;
+    ai.loading=Promise.all([aiFile('ort.wasm'),aiFile('model.onnx'),import(new URL('ai/ort.js',document.baseURI).href)]).then(function(v){
+      var o=v[2];o.env.wasm.numThreads=1;o.env.wasm.wasmBinary=v[0];return o.InferenceSession.create(new Uint8Array(v[1]),{executionProviders:['wasm']}).then(function(q){
+        return q.run({x:new o.Tensor('float32',new Float32Array(6*65536),[1,6,256,256])}).then(function(){ai.ort=o;ai.ses=q;ai.loading=null;if(!darts.length)dHint()})})
+    }).catch(function(e){ai.bad++;ai.loading=null;console.warn('Dart AI',e)})}
+  // where the tip is: resolves to {x,y (canvas px), p: how sure of the score, there: is there a new dart at all} or null
+  function aiTip(snap,rx,ry,cx,cy,ax,ay){var W=snap.a.width,S=W/can.width,U=W/720,e=expDir(rx,ry)||[ax,ay],a=0,i,j;
+    // the board as big as in the training photos
+    for(i=0;i<4;i++){var P=px(pts[i]),Q=px(pts[(i+1)%4]);a+=P[0]*Q[1]-Q[0]*P[1]}
+    var sz=Math.sqrt(Math.abs(a)/2)*S,z=sz>470||sz<300?400/sz:1,X0=rx*S,Y0=ry*S,A=[-e[1]*z,-e[0]*z,e[0]*z,-e[1]*z];A[4]=128-A[0]*X0-A[2]*Y0;A[5]=128-A[1]*X0-A[3]*Y0;
+    var c=ai.cv||(ai.cv=document.createElement('canvas')),g=ai.cx||(ai.cx=c.getContext('2d',{willReadFrequently:true})),X=new Float32Array(6*65536);if(c.width!==256)c.width=c.height=256;
+    [snap.b,snap.a].forEach(function(im,k){g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,256,256);g.setTransform(A[0],A[1],A[2],A[3],A[4]+.5-(A[0]+A[2])/2,A[5]+.5-(A[1]+A[3])/2);g.drawImage(im,0,0);
+      var d=g.getImageData(0,0,256,256).data;for(i=0;i<65536;i++)for(j=0;j<3;j++)X[(k*3+j)*65536+i]=d[i*4+j]/127.5-1});
+    return ai.ses.run({x:new ai.ort.Tensor('float32',X,[1,6,256,256])}).then(function(o){
+      var h=o.h.data,m=-1e9,s=0,D=A[0]*A[3]-A[2]*A[1],F={},n=0,t=0,best=null;for(i=0;i<16384;i++)if(h[i]>m)m=h[i];
+      for(i=0;i<16384;i++){var q=Math.exp(h[i]-m);if(q<1e-4)continue;var u=(i&127)*2+.5-A[4],v=(i>>7)*2+.5-A[5],x=(A[3]*u-A[2]*v)/D,y=(A[0]*v-A[1]*u)/D;
+        // the camera's own reading counts too, but it can't rule anything out
+        var w=q*(cx==null?1:.9*Math.exp(-((x-cx*S)*(x-cx*S)+(y-cy*S)*(y-cy*S))/(18*U*U))+.1);
+        x/=S;y/=S;var b=ap(Hi,x,y),k=toGame(b[0],b[1]).join(),f=F[k]||(F[k]={w:0,x:0,y:0,m:0,k:k});f.w+=w;f.x+=w*x;f.y+=w*y;t+=w;if(w>f.m){f.m=w;f.mx=x;f.my=y}}
+      for(var k2 in F)if(!best||F[k2].w>best.w)best=F[k2];if(!best||!(t>0))return null;
+      var r={x:best.x/best.w,y:best.y/best.w,p:best.w/t,there:1/(1+Math.exp(-o.c.data[0]))},b2=ap(Hi,r.x,r.y);
+      if(toGame(b2[0],b2[1]).join()!==best.k){r.x=best.mx;r.y=best.my} // the middle of a curved field can lie outside it
+      return r})}
   // Unsure: would the score change if the tip were a little further along the dart, or a little to the side?
   function unsure(d,r,sh){if(!sh||r.hid)return true;
     var b=ap(Hi,d.x,d.y),f=frame(d),s=toGame(b[0],b[1]);
     if(sh.from){var w=ap(Hi,sh.from.x,sh.from.y),gw=toGame(w[0],w[1]);if(gw[0]!==s[0]||gw[1]!==s[1])return true} // the point itself was not seen, and it matters
     return [[-2,0],[1.5,0],[3,0],[0,1.5],[0,-1.5]].some(function(m){var g=toGame(b[0]+m[0]*f.u[0]+m[1]*f.v[0],b[1]+m[0]*f.u[1]+m[1]*f.v[1]);return g[0]!==s[0]||g[1]!==s[1]})}
   function watch(){
-    if(vid.readyState<2)return;var f=grab();
+    if(ai.busy||vid.readyState<2)return;var f=grab();
     if(prev){var mv=0,tot=0;for(var i=0;i<DW*DH;i+=3){if(!roi[i])continue;tot++;var j=i*4;if(Math.abs(f[j]-prev[j])+Math.abs(f[j+1]-prev[j+1])+Math.abs(f[j+2]-prev[j+2])>60)mv++}
       if(mv<tot*.002){still++}else{still=0;checked=false}}
     prev=f;
@@ -2174,7 +2211,7 @@ plConnect();
     function full(q){return {r:q,sh:sharpTip(q),snap:snapShot()}}
     var found=[full(r)],r2=darts.length<2?another(r,f,found[0].sh):null;if(r2)found.push(full(r2));
     setRef(f);
-    found.forEach(function(q){addDart(q.r,q.sh,q.snap,mvd||found.length>1)});
+    found.forEach(function(q){addDart(q.r,q.sh,q.snap,mvd||found.length>1,found.length>1)});
     liveBar();
   }
   function ed(x,y){return expDir(x/DK,y/DK)}
@@ -2187,9 +2224,18 @@ plConnect();
     var q=findDart(ref,f,DW,DH,R2,ed);
     if(!q||q.big||q.free||!q.pix||q.pix.length<Math.max(150,r.pix.length*.5)||(base&&removed(q.pix,ref,f,base))||darts.some(function(o){return o.pix&&overlap(q.pix,o.pix)>.3}))return null;
     return q}
-  function addDart(r,sh,snap,odd){
-    var d={rx:sh?sh.x:r.x/DK,ry:sh?sh.y:r.y/DK,ax:r.ax,ay:r.ay,pix:r.pix};place(d);darts.push(d);dHint();
-    var bb=ap(Hi,d.x,d.y),sm=toGame(bb[0],bb[1]),un=odd||unsure(d,r,sh)?1:0;d.gs=[sm[0],sm[1]];if(live&&window.dartsGame)gameDart(sm.concat(un),bb);send({t:'dart',s:sm[0],m:sm[1],u:un,x:+bb[0].toFixed(1),y:+bb[1].toFixed(1)});
+  function addDart(r,sh,snap,odd,two){
+    var d={rx:sh?sh.x:r.x/DK,ry:sh?sh.y:r.y/DK,ax:r.ax,ay:r.ay,pix:r.pix};place(d);darts.push(d);
+    // two darts in one picture: the AI can't tell which one is meant, so the camera decides (and says it's unsure)
+    if(!ai.ses||!snap||two||!aiOn()){tell(d,r,sh,snap,odd,null);return}
+    d.cam=d.l;var over=false,end=function(a){if(over)return;over=true;ai.busy=false;if(darts.indexOf(d)<0)return;
+      if(a){d.ai={p:+a.p.toFixed(3),there:+a.there.toFixed(3)};d.rx=a.x;d.ry=a.y;place(d)}tell(d,r,sh,snap,odd,a);liveBar()};
+    ai.busy=true;setTimeout(function(){end(null)},900);
+    try{aiTip(snap,r.x/DK,r.y/DK,sh?sh.x:null,sh?sh.y:null,r.ax,r.ay).then(end,function(e){console.warn('Dart AI',e);if(++ai.bad>2)ai.ses=null;end(null)})}catch(e){ai.bad++;end(null)}
+  }
+  // pass a new dart on to the match (or to the other phone) and keep its photos
+  function tell(d,r,sh,snap,odd,a){dHint();
+    var bb=ap(Hi,d.x,d.y),sm=toGame(bb[0],bb[1]),un=odd||(a?a.p<.75||a.there<.5:unsure(d,r,sh))?1:0;d.gs=[sm[0],sm[1]];if(live&&window.dartsGame)gameDart(sm.concat(un),bb);send({t:'dart',s:sm[0],m:sm[1],u:un,x:+bb[0].toFixed(1),y:+bb[1].toFixed(1)});
     if(snap)saveShot(snap,d,r,sm,un);
   }
   /* Test photos: every dart the camera reads is kept (before + after picture, where it was seen, what it scored,
@@ -2208,14 +2254,14 @@ plConnect();
     var rec={time:new Date().toISOString(),w:snap.a.width,h:snap.a.height,
       cal:pts.map(function(p){return [p[0]*snap.a.width,p[1]*snap.a.height].map(Math.round)}),
       rough:[r.x/DK*S,r.y/DK*S].map(Math.round),tip:[d.rx*S,d.ry*S].map(Math.round),placed:[d.x*S,d.y*S].map(Math.round),dir:[+r.ax.toFixed(3),+r.ay.toFixed(3)],
-      seen:d.l,sent:sm,unsure:!!un,fix:null};
+      seen:d.l,sent:sm,unsure:!!un,fix:null};if(d.ai){rec.ai=d.ai;rec.cam=d.cam}
     Promise.all([blobOf(snap.b),blobOf(snap.a)]).then(function(bl){if(!bl[0]||!bl[1])return;rec.before=bl[0];rec.after=bl[1];
       shotStore('readwrite',function(st,tx){var q=st.add(rec);q.onsuccess=function(){d.sid=q.result};
         var c=st.getAllKeys();c.onsuccess=function(){var k=c.result;for(var i=0;i<k.length-400;i++)st.delete(k[i])};tx.oncomplete=shotCount})})}
   /* A number-picker fix like 20 -> T20 (same number, other ring) says the tip sits a little further or shorter
      along the dart than seen: find the smallest shift along the dart that gives the fixed score, and learn it
      like a drag. Fixes to another number are left alone (those are sideways mistakes). */
-  function learnFix(d,to){if(!d||!to||!to[1]||!Hi)return;var f=frame(d),cur=toGame(f.b[0]+tip.al*f.u[0]+tip.ac*f.v[0],f.b[1]+tip.al*f.u[1]+tip.ac*f.v[1]);
+  function learnFix(d,to){if(!d||d.ai||!to||!to[1]||!Hi)return;var f=frame(d),cur=toGame(f.b[0]+tip.al*f.u[0]+tip.ac*f.v[0],f.b[1]+tip.al*f.u[1]+tip.ac*f.v[1]);
     if(cur[0]!==to[0]||cur[1]===to[1])return;
     for(var k=1;k<=24;k++)for(var sg=-1;sg<=1;sg+=2){var t=tip.al+sg*k*.25,g=toGame(f.b[0]+t*f.u[0]+tip.ac*f.v[0],f.b[1]+t*f.u[1]+tip.ac*f.v[1]);
       if(g[0]===to[0]&&g[1]===to[1]){t+=sg*.75; // a little past the ring's edge, not on it
@@ -2307,8 +2353,9 @@ plConnect();
   function frame(d){ // board point of the seen tip, plus the dart's direction on the board (towards the tip) and its sideways direction
     var b=ap(Hi,d.rx,d.ry),q=ap(Hi,d.rx+d.ax*20,d.ry+d.ay*20),dx=q[0]-b[0],dy=q[1]-b[1],L=Math.hypot(dx,dy)||1;return {b:b,u:[dx/L,dy/L],v:[-dy/L,dx/L]}}
   function setPt(d,bx,by){var q=ap(H,bx,by);d.x=q[0];d.y=q[1];var s=score(bx,by);d.l=short(bx,by);d.v=s[1]}
-  function place(d){var f=frame(d);setPt(d,f.b[0]+tip.al*f.u[0]+tip.ac*f.v[0],f.b[1]+tip.al*f.u[1]+tip.ac*f.v[1])}
-  function learn(d){var f=frame(d),b=ap(Hi,d.x,d.y),ex=b[0]-f.b[0],ey=b[1]-f.b[1],al=ex*f.u[0]+ey*f.u[1],ac=ex*f.v[0]+ey*f.v[1];
+  function place(d){var f=frame(d);if(d.ai){setPt(d,f.b[0],f.b[1]);return} // the learned correction is for the camera's own reading
+    setPt(d,f.b[0]+tip.al*f.u[0]+tip.ac*f.v[0],f.b[1]+tip.al*f.u[1]+tip.ac*f.v[1])}
+  function learn(d){if(d.ai)return;var f=frame(d),b=ap(Hi,d.x,d.y),ex=b[0]-f.b[0],ey=b[1]-f.b[1],al=ex*f.u[0]+ey*f.u[1],ac=ex*f.v[0]+ey*f.v[1];
     if(Math.hypot(al,ac)>40)return; // a big move is a different dart, not a correction
     var k=Math.min(tip.n,9);tip={al:(tip.al*k+al)/(k+1),ac:(tip.ac*k+ac)/(k+1),n:tip.n+1};try{localStorage.setItem(TKEY,JSON.stringify(tip))}catch(e){}
     darts.forEach(function(o){if(o!==d)place(o)});
@@ -2317,7 +2364,7 @@ plConnect();
     if(mode!=='darts')return;
     if(waiting){hint('<b>Take all the darts out first.</b> The camera needs to see the empty board once. <button type="button" data-emp="1">It is empty, start</button>');return}
     if(msg){hint(msg);return}
-    if(linked&&!darts.length){hint((cConn&&cConn.open?'<b>Linked to the scoreboard.</b> ':'Connecting to the scoreboard… ')+'Throw a dart and keep out of the picture until it shows up.');return}
+    if(linked&&!darts.length){hint((ai.ses&&aiOn()?'<b>AI ready.</b> ':'')+(cConn&&cConn.open?'<b>Linked to the scoreboard.</b> ':'Connecting to the scoreboard… ')+'Throw a dart and keep out of the picture until it shows up.');return}
     if(!darts.length){hint('Watching the board. <b>Throw a dart</b> and keep out of the picture until it shows up here.');return}
     hint(darts.map(function(d,i){return (i+1)+': <b>'+d.l+'</b>'}).join(' &nbsp; ')+' &nbsp; = <b>'+darts.reduce(function(a,d){return a+d.v},0)+'</b><br>'+(darts.length>=3?'Take the darts out to start again. ':'')+'Wrong? Drag the yellow mark onto the tip'+(tip.n?' (learned from '+tip.n+')':'')+'.');
   }
@@ -2487,7 +2534,7 @@ plConnect();
   var fixI=-1,fixM=1;
   function liveBar(){var on=live||remote;lb.hidden=!on;if(!on||!window.dartsGame){document.body.classList.remove('lbd');return}var t=window.dartsGame.turn()||[];
     document.body.classList.toggle('lbd',document.body.dataset.v==='play'&&!((remote?remWait:waiting)&&t.length));
-    lb.innerHTML='<span>'+(remote?(rConn&&rConn.open?'Camera ✓':'Code '+rCode):'Camera')+'</span>'+((remote?remWait:waiting)?'<span class="lbw">Take all darts out first</span><button type="button" data-emp="1">It\'s empty</button>':document.body.dataset.v==='bull'?'<span style="flex:1">Throw at the bull</span>':[0,1,2].map(function(i){var d=t[i];return '<button type="button"'+(d&&d[2]?' class="uns" title="Not sure: check this dart"':'')+' data-fx="'+i+'"'+(i>t.length||window.dartsGame.bot()?' disabled':'')+'>'+(d?(d[1]===0?'Miss':d[1]===3?'T'+d[0]:d[1]===2?(d[0]===25?'Bull':'D'+d[0]):d[0]):'–')+'</button>'}).join(''))+'<button type="button" class="lbcal" data-cal="1" aria-label="Line up the board" title="Line up the board"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg></button>'.replace('class="lbcal"',remote?'class="lbcal" hidden':'class="lbcal"')}
+    lb.innerHTML='<span>'+(remote?(rConn&&rConn.open?'Camera ✓':'Code '+rCode):ai.ses&&aiOn()?'AI ✓':ai.loading?'AI…':'Camera')+'</span>'+((remote?remWait:waiting)?'<span class="lbw">Take all darts out first</span><button type="button" data-emp="1">It\'s empty</button>':document.body.dataset.v==='bull'?'<span style="flex:1">Throw at the bull</span>':[0,1,2].map(function(i){var d=t[i];return '<button type="button"'+(d&&d[2]?' class="uns" title="Not sure: check this dart"':'')+' data-fx="'+i+'"'+(i>t.length||window.dartsGame.bot()?' disabled':'')+'>'+(d?(d[1]===0?'Miss':d[1]===3?'T'+d[0]:d[1]===2?(d[0]===25?'Bull':'D'+d[0]):d[0]):'–')+'</button>'}).join(''))+'<button type="button" class="lbcal" data-cal="1" aria-label="Line up the board" title="Line up the board"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="currentColor" stroke-width="2"/></svg></button>'.replace('class="lbcal"',remote?'class="lbcal" hidden':'class="lbcal"')}
   setInterval(function(){if(live||remote)liveBar()},700);
   /* Keep the camera in step with the scoreboard: when a turn is finished there (a dart typed or tapped in,
      End turn, a checkout, Undo), the camera forgets the darts it saw and waits for them to be pulled out. */
@@ -2697,7 +2744,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-29-2030';
+var APP_VERSION='2026-12-30-1000';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
