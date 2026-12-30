@@ -443,9 +443,14 @@ body[data-v=stats] #menub{display:none}
 .fr{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px;padding:6px 16px;border-top:1px solid #262626;font-weight:600}
 .fr b{font:700 22px/1 Oswald,sans-serif}
 .ps ol{list-style:none;margin:0;padding:0}
-.ps li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;font-weight:600;line-height:1.3}
+.ps .mr{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 16px;border:0;border-radius:0;background:none;color:inherit;font:inherit;font-weight:600;line-height:1.3;text-align:left}
+.ps .mr:active{background:#242424}
+.ps .chv{flex:none;width:9px;height:9px;margin:-4px 2px 0 0;border:solid #777;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .18s}
+.ps .mr[aria-expanded=true] .chv{transform:rotate(225deg);margin-top:5px}
+.ps li .f3[hidden]{display:none}
+.ps li .f3 b{margin:0;font-size:22px}
 .ps li+li{border-top:1px solid #262626}
-.ps li>span:first-child{overflow-wrap:anywhere}
+.ps .mr>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
 .ps li small{display:block;font-weight:400;font-size:13px;color:#8a8a8a}
 .ps li .w,.ps li .l{flex:none;color:#5fc98a}
 .ps li .l{color:#9a9a9a}
@@ -1188,15 +1193,21 @@ function statBlock(p){
     // smoothed, so one lucky dart doesn't rank above a target hit often
     const o=Object.keys(per).sort((u,v)=>(per[v][0]+1)/(per[v][1]+4)-(per[u][0]+1)/(per[u][1]+4)).map(n=>+n===25?'Bull':RING[k][1]+n);
     if(o.length>=6)more.push(['Best '+RING[k][0].toLowerCase(),o.slice(0,3).join(' ')],['Worst '+RING[k][0].toLowerCase(),o.slice(-3).reverse().join(' ')])});
-  const all=openAll.has(p.id),day=ts=>new Date(ts).toLocaleDateString(CFG.lang==='hu'?'hu-HU':undefined,{month:'short',day:'numeric'});
-  const rows=(all?h:h.slice(0,3)).map(e=>`<li><span>${(e.vs||[]).length?'vs '+esc(e.vs.join(', ')):'Solo'}<small>${e.mode==='atc'?atcName(e.ring):e.mode==='tgt'?'Random target':e.start} · ${day(e.ts)}</small></span><span class="${e.won?'w':'l'}">${e.won?'Won':'Lost'} <b>${e.legsW}–${e.legsL}</b></span></li>`).join('');
   const fig=([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`;
+  const all=openAll.has(p.id),day=ts=>new Date(ts).toLocaleDateString(CFG.lang==='hu'?'hu-HU':undefined,{month:'short',day:'numeric'});
+  const rows=(all?h:h.slice(0,5)).map(e=>{const k=p.id+'/'+e.mid,op=openM.has(k);return `<li><button type="button" class="mr" data-mt="${esc(k)}" aria-expanded="${op}"><span>${(e.vs||[]).length?'vs '+esc(e.vs.join(', ')):'Solo'}<small>${e.mode==='atc'?atcName(e.ring):e.mode==='tgt'?'Random target':e.start} · ${day(e.ts)}</small></span><span class="${e.won?'w':'l'}">${e.won?'Won':'Lost'} <b>${e.legsW}–${e.legsL}</b></span><i class="chv" aria-hidden="true"></i></button><div class="f3"${op?'':' hidden'}>${matchFigs(e).map(fig).join('')}</div></li>`}).join('');
   return `<article class="ps"><h2>${esc(p.name)}</h2>
     <div class="grp"><div class="f2">${main.map(fig).join('')}</div><div class="f3">${figs.map(fig).join('')}</div>${more.map(([l,v])=>`<div class="fr"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
     <h3 class="hlab">Last matches</h3>
-    <div class="grp">${rows?`<ol>${rows}</ol>`:'<p class="none">No finished matches yet.</p>'}${h.length>3?`<button type="button" class="all" data-all="${esc(p.id)}">${all?'Show less':'Show all '+h.length}</button>`:''}</div>
+    <div class="grp">${rows?`<ol>${rows}</ol>`:'<p class="none">No finished matches yet.</p>'}${h.length>5?`<button type="button" class="all" data-all="${esc(p.id)}">${all?'Show less':'Show all '+h.length}</button>`:''}</div>
     <button type="button" class="del" data-del="${esc(p.id)}">Delete player</button></article>`;
 }
+// one finished match's own numbers, shown when its row is tapped
+function matchFigs(e){
+  const pct=(a,b)=>b?Math.round(100*a/b)+'%':'–';
+  if(e.mode==='atc'||e.mode==='tgt')return [[e.hits||0,'Hits'],[e.darts||0,'Darts'],[pct(e.hits,e.darts),'Hit rate']];
+  return [[e.turns?(e.pts/e.turns).toFixed(1):'–','3-dart avg'],[pct(e.coHit,coDen([e])),'Checkout rate'],[e.hiCo||'–','High checkout'],[e.t180||0,'180s'],[e.t140||0,'140+'],[e.t100||0,'100+']]}
+const openM=new Set();     // matches opened in the list
 const openAll=new Set();   // players whose full match list is open
 function matchRows(){
   const S=m.players.map((_,i)=>matchSummary(i));
@@ -1579,6 +1590,7 @@ function start(d){
   $('saved').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b||!PL[b.dataset.add])return;const f=st.form,nm=PL[b.dataset.add].name;
     let i=f.bot?0:f.names.findIndex(x=>!x.trim());if(i>=0)f.names[i]=nm;else if(f.names.length<6){f.names.push(nm);i=f.names.length-1}else return;(f.keep=f.keep||[])[i]=true;save();renderMenu()});
   $('slist').addEventListener('click',e=>{const v=e.target.closest('[data-all]');if(v){const id=v.dataset.all;if(!openAll.delete(id))openAll.add(id);return renderStats()}
+    const t=e.target.closest('[data-mt]');if(t){const k=t.dataset.mt,on=!openM.delete(k);if(on)openM.add(k);t.setAttribute('aria-expanded',on);t.nextElementSibling.hidden=!on;return}
     const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
     if(delArm===id){delArm=null;plForget(id);plDelete(id)}else delArm=id;renderStats()});
   $('plist').addEventListener('click',e=>{const f=st.form;f.keep=f.keep||[];
@@ -2796,7 +2808,7 @@ body:has(#cam:not([hidden])) #upd{bottom:auto;top:0;padding-top:max(12px,env(saf
   new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-v']});
   document.addEventListener('visibilitychange',wake);addEventListener('resize',wake);wake();
 })();
-var APP_VERSION='2026-12-30-2020';
+var APP_VERSION='2026-12-30-2240';
 (function(){
   if(window.top!==window.self||!/^https?:/.test(location.protocol))return;
   var busy=false,last=0;
