@@ -567,7 +567,8 @@ body[data-g=tgt] #tgk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
 @keyframes cxw{0%{clip-path:polygon(0 0,0 0,-20% 100%,-20% 100%);animation-timing-function:cubic-bezier(.3,.7,.2,1)}
   20%,82%{clip-path:polygon(0 0,120% 0,120% 100%,-20% 100%);animation-timing-function:cubic-bezier(.6,0,.7,.3)}
   100%{clip-path:polygon(120% 0,120% 0,120% 100%,100% 100%)}}
-@keyframes cxt{0%{transform:translateX(-22cqw);animation-timing-function:cubic-bezier(.2,.8,.2,1)}22%,82%{transform:none;animation-timing-function:cubic-bezier(.6,0,.7,.3)}100%{transform:translateX(12cqw)}}
+/* the number never stops: quick in, a slow glide to the right, quick out (the speeds match where the parts meet) */
+@keyframes cxt{0%{transform:translateX(-30cqw);animation-timing-function:cubic-bezier(.2,.7,.4,.95)}20%{transform:translateX(-4cqw);animation-timing-function:linear}82%{transform:translateX(4cqw);animation-timing-function:cubic-bezier(.5,.06,.8,.5)}100%{transform:translateX(24cqw)}}
 /* Menu bar at the bottom of the main screens (not during setup or a match) */
 body{--tabs:calc(60px + env(safe-area-inset-bottom,0px))}
 #tabs{position:fixed;left:0;right:0;bottom:0;z-index:12;height:var(--tabs);padding-bottom:env(safe-area-inset-bottom,0px);background:#0a0a0a;border-top:1px solid #262626;view-transition-name:tabs}
